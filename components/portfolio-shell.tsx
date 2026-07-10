@@ -31,17 +31,18 @@ export function PortfolioShell({ children }: PortfolioShellProps) {
   const [isAutoRotating, setIsAutoRotating] = useState(true)
   const [rotationAngle, setRotationAngle] = useState(0)
   const { setTheme, resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useEffect(() => {
     const handleScroll = () => {
       if (typeof document === "undefined" || typeof window === "undefined") return
       const total = document.body.scrollHeight - window.innerHeight
       if (total > 0) setScrollPercent(Math.round((window.scrollY / total) * 100))
+
+      const isAtPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 64
+      if (isAtPageEnd) {
+        setCurrentSection("CONTACT")
+        return
+      }
 
       const sections = document.querySelectorAll("[data-section]")
       sections.forEach((s) => {
@@ -117,14 +118,12 @@ export function PortfolioShell({ children }: PortfolioShellProps) {
           </div>
         </div>
 
-        {/* RIGHT MARGIN -- Compass rotation control centered, CV at top */}
+        {/* RIGHT MARGIN -- Compass rotation control centered, contact shortcut at top */}
         <div className="fixed right-0 top-0 h-full w-8 md:w-10 border-l border-border bg-background/90 backdrop-blur-sm z-40 flex flex-col items-center justify-between py-6">
-          {/* CV download at top */}
-          <a
-            href="/Brandon-Bartlett-CV.pdf"
-            download
+          <button
+            onClick={() => scrollToSection("CONTACT")}
             className="group flex flex-col items-center gap-1.5 p-3 hover:bg-secondary/40 active:bg-secondary/50 transition-colors rounded min-h-[48px] min-w-[40px] touch-manipulation"
-            title="Download Resume"
+            title="Go to contact"
           >
             <svg 
               width="14" 
@@ -135,12 +134,11 @@ export function PortfolioShell({ children }: PortfolioShellProps) {
               strokeWidth="1.5"
               className="text-foreground/40 group-hover:text-foreground transition-colors"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
             </svg>
-            <span className="text-[6px] font-mono text-foreground/30 group-hover:text-foreground/60 tracking-wider writing-vertical transition-colors">CV</span>
-          </a>
+            <span className="text-[6px] font-mono text-foreground/30 group-hover:text-foreground/60 tracking-wider writing-vertical transition-colors">F4</span>
+          </button>
 
           {/* Passive compass - centered */}
           <div className="flex items-center justify-center p-3 min-h-[48px] min-w-[48px]">
@@ -197,9 +195,9 @@ export function PortfolioShell({ children }: PortfolioShellProps) {
           <button
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
             className="group flex flex-col items-center gap-1.5 p-3 hover:bg-secondary/40 active:bg-secondary/50 transition-colors rounded min-h-[48px] min-w-[40px] touch-manipulation"
-            title={mounted ? (resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode") : "Toggle theme"}
+            title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
-            {mounted && resolvedTheme === "dark" ? (
+            {resolvedTheme === "dark" ? (
               <svg 
                 width="14" 
                 height="14" 

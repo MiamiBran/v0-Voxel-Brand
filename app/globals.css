@@ -4,6 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  --site-font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --site-font-mono: 'Space Mono', ui-monospace, monospace;
+
   /* Warm paper palette */
   --background: oklch(0.935 0.008 85);
   --foreground: oklch(0.18 0.005 250);
@@ -83,8 +86,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-sans), 'Inter', system-ui, sans-serif;
-  --font-mono: var(--font-mono), 'Space Mono', monospace;
+  --font-sans: var(--site-font-sans);
+  --font-mono: var(--site-font-mono);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -161,7 +164,7 @@
 .floor-marker {
   writing-mode: vertical-lr;
   transform: rotate(180deg);
-  font-family: var(--font-mono);
+  font-family: var(--site-font-mono);
 }
 
 /* Vertical text for side margins */

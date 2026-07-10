@@ -225,6 +225,7 @@ export const SystemsSection = forwardRef<HTMLElement>(function SystemsSection(_,
               </span>
               <button
                 onClick={() => setIsDetailOpen(false)}
+                aria-label="Close systems detail"
                 className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-secondary/50 active:bg-secondary/60 transition-colors touch-manipulation -mr-1"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-foreground/60">

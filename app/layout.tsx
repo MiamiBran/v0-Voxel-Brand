@@ -1,41 +1,24 @@
 import type { Metadata, Viewport } from 'next'
-import { Space_Mono, Inter } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { ThemeProvider } from 'next-themes'
 import { portfolioMetadata } from '@/lib/site-content'
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource/space-mono/latin-400.css'
+import '@fontsource/space-mono/latin-700.css'
 import './globals.css'
 
-const spaceMono = Space_Mono({ 
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-mono"
-});
-
-const inter = Inter({ 
-  subsets: ["latin"],
-  variable: "--font-sans"
-});
-
 export const metadata: Metadata = {
+  metadataBase: new URL(portfolioMetadata.siteUrl),
   title: portfolioMetadata.title,
   description: portfolioMetadata.description,
-  generator: portfolioMetadata.generator,
+  openGraph: {
+    title: portfolioMetadata.title,
+    description: portfolioMetadata.description,
+    type: 'website',
+    url: '/',
+  },
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: '/icon.svg',
   },
 }
 
@@ -52,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${spaceMono.variable} ${inter.variable} bg-background`} suppressHydrationWarning>
+    <html lang="en" className="bg-background" suppressHydrationWarning>
       <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           {children}

@@ -30,10 +30,12 @@ export const ContactSection = forwardRef<HTMLElement>(function ContactSection(_,
           </p>
 
           <a
-            href={`mailto:${contactSectionContent.email}`}
+            href={contactSectionContent.primaryContact.href}
+            target="_blank"
+            rel="noopener noreferrer"
             className="text-[12px] md:text-[11px] font-mono text-foreground hover:text-accent active:text-accent transition-colors tracking-wide inline-block border-b border-foreground/30 hover:border-accent pb-px touch-manipulation"
           >
-            {contactSectionContent.email}
+            {contactSectionContent.primaryContact.label}
           </a>
 
           <div className="flex flex-wrap gap-2 mt-6 pt-4 border-t border-border">

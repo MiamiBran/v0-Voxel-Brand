@@ -1,8 +1,8 @@
 export const portfolioMetadata = {
-  title: "Isometric Strata \u2014 Architectural Diagrams",
+  title: "Brandon Bartlett \u2014 Field Operations & Systems Builder",
   description:
-    "Exploring architectural form through isometric visualization. Constructivist, Deconstructivist, Brutalist, and Metabolist studies.",
-  generator: "v0.app",
+    "Field operations, project delivery, and systems work by Brandon Bartlett.",
+  siteUrl: "https://www.bartlettbuilds.pro",
   viewportThemeColor: "#ebe8e3",
 }
 
@@ -53,25 +53,6 @@ export const portfolioHeaderContent = {
     target: "contact",
     color: { light: "#C9A227", dark: "#FFD93D" },
     indexLabel: "INDEX",
-    actionLinks: [
-      {
-        label: "BOOK A CALL",
-        href: "https://cal.com/brandonbartlett",
-        kind: "calendar",
-        external: true,
-      },
-      {
-        label: "EMAIL",
-        href: "mailto:hello@bartlettbuilds.pro",
-        kind: "email",
-      },
-      {
-        label: "RESUME",
-        href: "/Brandon-Bartlett-CV.pdf",
-        kind: "download",
-        download: true,
-      },
-    ],
   },
 }
 
@@ -445,7 +426,6 @@ export type SystemsDetailSectionKey = keyof typeof systemsSectionContent.detailS
 export const experimentsSectionContent = {
   drawingModes: {
     experiments: { title: "EXPERIMENTS", floorLabel: "F3" },
-    feedback: { title: "CLIENT FEEDBACK", floorLabel: "F3.5" },
   },
   generalNotes: {
     label: "GENERAL NOTES",
@@ -454,77 +434,51 @@ export const experimentsSectionContent = {
   experimentSchedule: [
     {
       id: "EXP-01",
-      title: "Autonomous Drone Mapping",
+      title: "Bartlett Builds Portfolio",
       status: "ACTIVE",
-      desc: "Real-time terrain analysis using custom flight patterns and ML-based anomaly detection.",
-      tags: ["ROBOTICS", "ML", "GIS"],
+      desc: "A public, inspectable record of field-operations experience, systems thinking, and project work.",
+      tags: ["PORTFOLIO", "WEB"],
     },
     {
       id: "EXP-02",
-      title: "Modular Site Logistics",
-      status: "TESTING",
-      desc: "Containerized workflow system for rapid deployment across distributed job sites.",
-      tags: ["SYSTEMS", "LOGISTICS"],
+      title: "RunFrame",
+      status: "PROTOTYPE",
+      desc: "A personal execution-system concept for routines, tasks, and modular workflows.",
+      tags: ["SYSTEMS", "EXECUTION"],
     },
     {
       id: "EXP-03",
-      title: "Voice-to-Documentation",
-      status: "PROTOTYPE",
-      desc: "Field recording to structured reports using speech recognition and templating.",
-      tags: ["AI", "DOCS"],
+      title: "RootFrame",
+      status: "CONCEPT",
+      desc: "A structured memory architecture exploring durable context for AI-assisted work.",
+      tags: ["MEMORY", "INFRASTRUCTURE"],
     },
     {
       id: "EXP-04",
-      title: "Predictive Maintenance Dashboard",
-      status: "CONCEPT",
-      desc: "Equipment health monitoring with failure prediction based on usage patterns.",
-      tags: ["DATA", "IOT"],
-    },
-  ],
-  clientNotes: [
-    {
-      id: "01",
-      quote:
-        "Brandon doesn't just execute\u2014he architects solutions that scale. Brought order to chaos on a project everyone else had given up on.",
-      name: "Sarah Chen",
-      role: "Operations Director",
-      company: "Infrastructure Corp",
-      initials: "SC",
-    },
-    {
-      id: "02",
-      quote: "The systems he built are still running three years later with zero maintenance. That's rare.",
-      name: "Marcus Williams",
-      role: "VP of Field Operations",
-      company: "Energy Services Co",
-      initials: "MW",
-    },
-    {
-      id: "03",
-      quote:
-        "He sees the whole picture\u2014logistics, people, tech, timeline\u2014and figures out how to make it all work together.",
-      name: "James Rodriguez",
-      role: "Project Manager",
-      company: "Construction LLC",
-      initials: "JR",
+      title: "OpenCLAW Ops Engine",
+      status: "PROTOTYPE",
+      desc: "An operations-agent experiment for capture, planning, and follow-through.",
+      tags: ["AI", "OPERATIONS"],
     },
   ],
 }
 
 export type ExperimentScheduleItem = (typeof experimentsSectionContent.experimentSchedule)[number]
-export type ClientNote = (typeof experimentsSectionContent.clientNotes)[number]
 
 export const contactSectionContent = {
   title: "CONTACT",
   floorLabel: "F4",
   generalNotes: {
     label: "GENERAL NOTES",
-    body: "For roles, projects, or collaborations, reach out directly. Fastest path is email.",
+    body: "For roles, projects, or collaborations, connect on LinkedIn or use one of the public channels below.",
   },
-  email: "hello@bartlettbuilds.pro",
+  primaryContact: {
+    label: "CONNECT ON LINKEDIN",
+    href: "https://www.linkedin.com/in/brandonbartlett/",
+  },
   contactLinks: [
     { label: "SUBSTACK", href: "https://substack.com/@brandonbartlett" },
-    { label: "LINKEDIN", href: "https://linkedin.com/in/brandonbartlett" },
+    { label: "LINKEDIN", href: "https://www.linkedin.com/in/brandonbartlett/" },
     { label: "X", href: "https://x.com/brandonbartlett" },
     { label: "INSTAGRAM", href: "https://instagram.com/brandonbartlett" },
   ],

@@ -68,7 +68,7 @@ The editable source of truth is `lib/site-content.ts`.
 ### `PortfolioHeader`
 
 - File: `components/portfolio-header.tsx`
-- Purpose: identity block, drawing notes row, index, contact actions
+- Purpose: identity block, drawing notes row, and section index
 - Content source: `portfolioHeaderContent`
 - Important content keys:
   - `drawingNotes`
@@ -77,7 +77,6 @@ The editable source of truth is `lib/site-content.ts`.
   - `thesis`
   - `indexEntries`
   - `contactEntry`
-  - `contactEntry.actionLinks`
 
 ### `HeroSection`
 
@@ -116,13 +115,12 @@ The editable source of truth is `lib/site-content.ts`.
 ### `ExperimentsSection`
 
 - File: `components/experiments-section.tsx`
-- Purpose: experiments drawing set plus client notes
+- Purpose: experiments drawing set
 - Content source: `experimentsSectionContent`
 - Important content keys:
   - `drawingModes`
   - `generalNotes`
   - `experimentSchedule`
-  - `clientNotes`
 
 ### `ContactSection`
 
@@ -183,10 +181,6 @@ This is the shared vocabulary the site now uses.
   - operations case study schedule
   - operations service schedule
   - experiments schedule
-
-- `clientNotes`
-  Developer meaning: quoted proof, feedback, or endorsements
-  Current UI: `CLIENT FEEDBACK`
 
 - `documentStamp`
   Developer meaning: the closing footer mark for the page
