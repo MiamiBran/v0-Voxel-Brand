@@ -1,6 +1,7 @@
 "use client"
 
 import { useTheme } from "next-themes"
+import { useHydrated } from "@/hooks/use-hydrated"
 import { portfolioHeaderContent } from "@/lib/site-content"
 
 interface PortfolioHeaderProps {
@@ -17,7 +18,7 @@ export function PortfolioHeader({
   onContactClick 
 }: PortfolioHeaderProps) {
   const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === "dark"
+  const isDark = useHydrated() && resolvedTheme === "dark"
   const getColor = (colors: { light: string; dark: string }) => isDark ? colors.dark : colors.light
   const handlers = {
     operations: onOperationsClick,

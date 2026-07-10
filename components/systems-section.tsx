@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
+import { useHydrated } from "@/hooks/use-hydrated"
 import { systemsSectionContent, type SystemsDetailSectionKey } from "@/lib/site-content"
 
 const { phases, detailSections } = systemsSectionContent
@@ -34,7 +35,6 @@ export const SystemsSection = forwardRef<HTMLElement>(function SystemsSection(_,
   const [activeDetailTab, setActiveDetailTab] = useState<string>("digital")
   const sectionRef = useRef<HTMLElement>(null)
   const { resolvedTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
 
   const currentDetailSectionData = detailSections[activeDetailSection]
   const detailTabKeys = Object.keys(currentDetailSectionData.subtabs)
@@ -45,11 +45,7 @@ export const SystemsSection = forwardRef<HTMLElement>(function SystemsSection(_,
     setActiveDetailTab(firstTab)
   }, [activeDetailSection])
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const isDark = mounted && resolvedTheme === "dark"
+  const isDark = useHydrated() && resolvedTheme === "dark"
   const getColor = (colors: { light: string; dark: string }) => isDark ? colors.dark : colors.light
 
   return (

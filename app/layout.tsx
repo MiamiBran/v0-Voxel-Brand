@@ -11,11 +11,23 @@ export const metadata: Metadata = {
   metadataBase: new URL(portfolioMetadata.siteUrl),
   title: portfolioMetadata.title,
   description: portfolioMetadata.description,
+  alternates: {
+    canonical: '/',
+  },
+  authors: [{ name: 'Brandon Bartlett', url: portfolioMetadata.siteUrl }],
+  creator: 'Brandon Bartlett',
   openGraph: {
     title: portfolioMetadata.title,
     description: portfolioMetadata.description,
     type: 'website',
     url: '/',
+    siteName: 'Bartlett Builds',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: portfolioMetadata.title,
+    description: portfolioMetadata.description,
   },
   icons: {
     icon: '/icon.svg',
@@ -25,7 +37,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
   themeColor: portfolioMetadata.viewportThemeColor,
 }
 

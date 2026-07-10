@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react"
 import { useTheme } from "next-themes"
+import { useHydrated } from "@/hooks/use-hydrated"
 import { useRotation } from "./portfolio-shell"
 import { heroSectionContent } from "@/lib/site-content"
 
@@ -72,15 +73,10 @@ export function HeroSection({ onNavigate }: HeroSectionProps) {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const [rotation, setRotation] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
-  const [mounted, setMounted] = useState(false)
   const animationRef = useRef<number | null>(null)
   const hasSettledRef = useRef(false)
-
-  useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 100)
-    return () => clearTimeout(timer)
-  }, [])
   
+  const mounted = useHydrated()
   const isDark = mounted && resolvedTheme === "dark"
   
   // Get level color based on theme

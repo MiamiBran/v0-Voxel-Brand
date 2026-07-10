@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useState, useCallback, createContext, useContext } from "react"
 import { useTheme } from "next-themes"
+import { useHydrated } from "@/hooks/use-hydrated"
 import { portfolioShellContent } from "@/lib/site-content"
 
 // Context to share rotation state with hero
@@ -31,6 +32,7 @@ export function PortfolioShell({ children }: PortfolioShellProps) {
   const [isAutoRotating, setIsAutoRotating] = useState(true)
   const [rotationAngle, setRotationAngle] = useState(0)
   const { setTheme, resolvedTheme } = useTheme()
+  const isDark = useHydrated() && resolvedTheme === "dark"
 
   useEffect(() => {
     const handleScroll = () => {
@@ -155,34 +157,34 @@ export function PortfolioShell({ children }: PortfolioShellProps) {
               <circle 
                 cx="24" cy="24" r="20" 
                 fill="none" 
-                stroke={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"} 
+                stroke={isDark ? "#A855F7" : "#7000FF"}
                 strokeWidth="0.5" 
                 opacity={0.28}
               />
               <circle 
                 cx="24" cy="24" r="14" 
                 fill="none" 
-                stroke={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"}
+                stroke={isDark ? "#A855F7" : "#7000FF"}
                 strokeWidth="0.3"
                 opacity={0.22}
               />
-              <line x1="24" y1="4" x2="24" y2="8" stroke={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"} strokeWidth="0.5" opacity={0.32} />
-              <line x1="44" y1="24" x2="40" y2="24" stroke={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"} strokeWidth="0.5" opacity={0.32} />
-              <line x1="24" y1="44" x2="24" y2="40" stroke={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"} strokeWidth="0.5" opacity={0.32} />
-              <line x1="4" y1="24" x2="8" y2="24" stroke={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"} strokeWidth="0.5" opacity={0.32} />
+              <line x1="24" y1="4" x2="24" y2="8" stroke={isDark ? "#A855F7" : "#7000FF"} strokeWidth="0.5" opacity={0.32} />
+              <line x1="44" y1="24" x2="40" y2="24" stroke={isDark ? "#A855F7" : "#7000FF"} strokeWidth="0.5" opacity={0.32} />
+              <line x1="24" y1="44" x2="24" y2="40" stroke={isDark ? "#A855F7" : "#7000FF"} strokeWidth="0.5" opacity={0.32} />
+              <line x1="4" y1="24" x2="8" y2="24" stroke={isDark ? "#A855F7" : "#7000FF"} strokeWidth="0.5" opacity={0.32} />
               <polygon 
                 points="24,6 21,18 24,16 27,18" 
-                fill={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"} 
+                fill={isDark ? "#A855F7" : "#7000FF"}
                 opacity={0.42} 
               />
               <polygon 
                 points="24,42 21,30 24,32 27,30" 
                 fill="none" 
-                stroke={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"}
+                stroke={isDark ? "#A855F7" : "#7000FF"}
                 strokeWidth="0.3" 
                 opacity={0.22} 
               />
-              <text x="24" y="3" textAnchor="middle" fontSize="4" fill={resolvedTheme === "dark" ? "#A855F7" : "#7000FF"} opacity={0.32} fontFamily="monospace">N</text>
+              <text x="24" y="3" textAnchor="middle" fontSize="4" fill={isDark ? "#A855F7" : "#7000FF"} opacity={0.32} fontFamily="monospace">N</text>
               <circle 
                 cx="24" cy="24" r="1.5" 
                 fill="var(--foreground)" 
@@ -193,11 +195,11 @@ export function PortfolioShell({ children }: PortfolioShellProps) {
 
           {/* Theme toggle at bottom */}
           <button
-            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            onClick={() => setTheme(isDark ? "light" : "dark")}
             className="group flex flex-col items-center gap-1.5 p-3 hover:bg-secondary/40 active:bg-secondary/50 transition-colors rounded min-h-[48px] min-w-[40px] touch-manipulation"
-            title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
           >
-            {resolvedTheme === "dark" ? (
+            {isDark ? (
               <svg 
                 width="14" 
                 height="14" 
