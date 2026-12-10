@@ -427,6 +427,13 @@ html[data-reality-transition='shutter'] .reality-wipe__edge {
 @media (prefers-reduced-motion: reduce) {
   .reality-cube__body { animation: none; }
   .reality-wipe { display: none; }
+  .reality-wordmark__symbol,
+  .reality-wordmark__name,
+  .reality-wordmark__name > span,
+  .reality-switch__label,
+  .reality-switch__mode,
+  .reality-cube i,
+  .reality-index-key > :is(span, svg) { color: var(--foreground); }
 }
 
 @media (max-width: 767px) {

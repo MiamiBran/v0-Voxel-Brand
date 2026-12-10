@@ -11,6 +11,11 @@
   font-size: clamp(61px, 7.6vw, 128px);
 }
 .reality-footer .footer-name p,
+.reality-footer .footer-head nav :is(button, a),
+.reality-footer .footer-docket > :is(span, button) {
+  color: var(--foreground);
+}
+.reality-footer .footer-name p,
 .reality-footer .footer-head nav {
   position: relative;
   z-index: 1;
