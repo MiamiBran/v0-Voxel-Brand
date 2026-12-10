@@ -6,10 +6,18 @@
 
 @media (max-width: 767px) {
   .portfolio-cover[data-cutaway='true'] .section-opener { display: none; }
+  .kitchen-section .kitchen-art text { font-size: 21px; }
+  .kitchen-section .kitchen-art .cut-line text { font-size: 13px; }
+  .kitchen-section .dependency-art text { font-size: 20px; }
+  .kitchen-section .dependency-art .kitchen-range { font-size: 14px; }
   .kitchen-section .cutaway-head button,
   .kitchen-section .cutaway-tabs button,
   .kitchen-section .cutaway-body > .inline-action { min-height: 44px; }
   .kitchen-section .cutaway-head button { min-width: 52px; }
+}
+
+@media (max-width: 359px) {
+  .kitchen-section .cutaway-tabs button { padding-inline: 7px; }
 }
 
 @media (min-width: 560px) and (max-width: 767px) and (max-height: 480px) {

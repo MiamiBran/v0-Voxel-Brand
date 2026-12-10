@@ -16,13 +16,13 @@ function KitchenDrawing({ dust }: { dust: boolean }) {
   if (reality === "systems") return <svg className="kitchen-art dependency-art" viewBox="0 0 540 235" role="img" aria-label="Finish the eight overhead stages to release the floor. Separate air balance from concrete polishing by week.">
     <g className="kitchen-guide" fill="none"><path d="M24 26H516M24 209H516M36 14V219M504 14V219" /></g>
     <g fill="none" className="kitchen-rule">
-      <path d="M62 86H473M474 86v62h-76" className={dust ? "" : "kitchen-trace"} />
+      <path d="M72 86H473M474 86v62h-76" className={dust ? "" : "kitchen-trace"} />
       <path d="m406 144-8 4 8 4" />
-      <path d="M240 86v45m-9 0h18m-18 8h18m-9 0v35h-58" className={dust ? "kitchen-trace" : ""} />
+      <path d="M260 86v45m-9 0h18m-18 8h18m-9 0v35h-78" className={dust ? "kitchen-trace" : ""} />
     </g>
     {[
-      {x:62, label:"Hood + duct", range:"01–04"},
-      {x:240, label:"Fire / air / smoke", range:"05–07"},
+      {x:72, label:"Hood + duct", range:"01–04"},
+      {x:260, label:"Fire, air, smoke", range:"05–07"},
       {x:474, label:"Final", range:"08"},
     ].map(node => <g key={node.range}>
       <text x={node.x} y="50" textAnchor="middle">{node.label}</text>
