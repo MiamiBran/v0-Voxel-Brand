@@ -241,7 +241,22 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
   useEffect(() => {
     const horizon = horizonRef.current
     if (!horizon) return
+    const page = document.documentElement
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)")
     let inView = false
+    let reduced = motionPreference.matches
+    let footerGap: number | null = null
+    const rememberFooterGap = () => {
+      if (motionPreference.matches !== reduced) return
+      footerGap = inView ? Math.max(0, page.scrollHeight - page.clientHeight - window.scrollY) : null
+    }
+    const keepFooterInView = (event: MediaQueryListEvent) => {
+      reduced = event.matches
+      if (footerGap === null) return
+      const top = Math.max(0, page.scrollHeight - page.clientHeight - footerGap)
+      if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: "instant" })
+      rememberFooterGap()
+    }
     const update = () => {
       fieldActive.current = inView && !document.hidden
       setVisible(fieldActive.current)
@@ -254,10 +269,16 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       // Leaving the viewport pauses the delivery. The replay control starts a new scene.
       if (!entry.isIntersecting) inView = false
       update()
+      rememberFooterGap()
     }, { threshold: [0, 0.24] })
     observer.observe(horizon)
+    // Changing the motion preference can resize the pinned method above the footer.
+    window.addEventListener("scroll", rememberFooterGap, { passive: true })
+    motionPreference.addEventListener("change", keepFooterInView)
     document.addEventListener("visibilitychange", update)
     return () => {
+      window.removeEventListener("scroll", rememberFooterGap)
+      motionPreference.removeEventListener("change", keepFooterInView)
       document.removeEventListener("visibilitychange", update)
       observer.disconnect()
     }
