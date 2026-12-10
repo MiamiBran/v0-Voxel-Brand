@@ -56,18 +56,25 @@ export function PortfolioCover({onNavigate, onInspect}: {
     opener.current = trigger
     setPreview(null)
     setConstraint(0)
-    if (window.matchMedia("(max-width:767px)").matches) requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
       const drawing = stage.current
       if (!drawing) return
-      const copy = introduction.current?.getBoundingClientRect()
       const toolbarBottom = document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0
+      const behavior = window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth"
+      if (!window.matchMedia("(max-width:767px)").matches) {
+        if (drawing.getBoundingClientRect().top < toolbarBottom) {
+          drawing.scrollIntoView({ block: "start", behavior })
+        }
+        return
+      }
+      const copy = introduction.current?.getBoundingClientRect()
       const margin = parseFloat(getComputedStyle(drawing).scrollMarginBottom)
       const travel = drawing.getBoundingClientRect().bottom + margin - window.innerHeight
       const cutLine = toolbarBottom + travel
       const clipsIntroduction = travel > 0 && copy && copy.top < cutLine && copy.bottom > cutLine
       drawing.scrollIntoView({
         block: clipsIntroduction ? "start" : "nearest",
-        behavior: window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth",
+        behavior,
       })
     })
   }, [])
