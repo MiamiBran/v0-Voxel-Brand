@@ -125,9 +125,19 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
       const drawing = button.parentElement?.querySelector("figure")
       if (!pane || !drawing) return
       const bounds = drawing.getBoundingClientRect()
+      const viewport = pane.getBoundingClientRect()
       const opening = Math.min(bounds.height, pane.clientHeight * .45)
-      const shift = bounds.top + opening + 12 - pane.getBoundingClientRect().bottom
-      if (shift > 0) {
+      let shift = Math.max(0, bounds.top + opening + 12 - viewport.bottom)
+      const intro = pane.querySelector(".compare-intro")?.getBoundingClientRect()
+      const diagram = drawing.querySelector("svg")?.getBoundingClientRect()
+      if (intro && diagram) {
+        const introLimit = intro.top - viewport.top - 6
+        const drawingPreview = diagram.top + Math.min(diagram.height, 48)
+        if (drawingPreview - introLimit + 12 <= viewport.bottom) {
+          shift = Math.min(shift, introLimit)
+        }
+      }
+      if (shift) {
         pane.scrollBy({ top: shift, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
       }
     })
@@ -221,7 +231,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
       onClose={closeRecord} onOpenIndex={onOpenIndex} reality={reality} onCycleReality={cycleReality}
       focusTarget={evidenceStep >= 0 ? "record-" + evidenceSteps[evidenceStep] : undefined}>
       {inspected && <>
-        {compare && <p className="compare-intro">What releases the next step? In the kitchen, the overhead inspection chain clears floor access. In Truemate, a majority approval releases a shared expense.</p>}
+        {compare && <p className="compare-intro">The final hood inspection clears floor access. A large shared expense needs majority approval.</p>}
         {project && !compare && <p className="case-lead">{project.id === "WTH-01" ? "Flooring can start after the final hood inspection." : "A large shared expense stays pending until a majority approves."}</p>}
         <RealityProofPlate id={inspected} caption={compare ? project?.title : undefined} />
         {project && <div className="plate-compare">
