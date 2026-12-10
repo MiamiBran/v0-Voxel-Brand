@@ -244,7 +244,7 @@ function LinkedDetail({ id, systems, field }: { id: string; systems: boolean; fi
     <h4>{heading}</h4>
     {software ? <ol className="expense-flow" aria-label="Expense approval sequence">
       <li><small>01 / PROPOSE</small><strong>Large expense</strong></li>
-      <li><small>02 / CHECK</small><strong>Majority approval</strong></li>
+      <li><small>02 / CHECK</small><strong>2 of 3 approve</strong></li>
       <li><small>03 / RELEASE</small><strong>Settle expense</strong></li>
     </ol> : <table className="week-drawing" aria-label={heading}>
       <thead>
@@ -263,8 +263,7 @@ function LinkedDetail({ id, systems, field }: { id: string; systems: boolean; fi
         </tr>
       </tbody>
     </table>}
-    <p>{software ? systems ? "SharedExpense waits for the approval threshold before settlement." : field ? "The local test checks that a large expense waits for majority approval before settling." : "One roommate proposes the expense. The household must approve it before it can settle."
-      : systems ? "The two operations require separate weeks. Overlap violates the dust exclusion." : field ? "Polishing dust interferes with the air-balance test. Separate the windows when marking up the schedule." : "Two illustrative weeks show the separation. The actual job dates remain private."}</p>
+    {!software && <p>{systems ? "The two operations require separate weeks. Overlap violates the dust exclusion." : field ? "Polishing dust interferes with the air-balance test. Separate the windows when marking up the schedule." : "Two illustrative weeks show the separation. The actual job dates remain private."}</p>}
   </div>
 }
 
@@ -333,14 +332,16 @@ function OverheadSequence({ field, open, onToggle }: {
 }
 
 function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boolean; caption?: string }) {
-  const [inset, setInset] = useState(() => !preview && Boolean(readProofView().alternatePlates?.[id]))
+  const software = id === "TRUE-02"
+  const [inset, setInset] = useState(() => !preview && (readProofView().alternatePlates?.[id] ?? software))
   const [sequenceOpen, setSequenceOpen] = useState(() => !preview && readProofView().overheadSequenceOpen === true)
   const { reality } = useReality()
   const plate = plates[id]
   if (!plate) return null
   const hasDetail = id === "WTH-01" || id === "TRUE-02"
   if (hasDetail && preview) return <WorkProofPreview id={id} reality={reality} />
-  const alternateLabel = id === "TRUE-02" ? "Expense approval" : "Dust exclusion"
+  const alternateLabel = software ? "Expense approval" : "Dust exclusion"
+  const standardLabel = software ? "Contract map" : "Overhead sequence"
   const drawingName = hasDetail && inset ? alternateLabel : plate.name
   const systems = reality === "systems",
     field = reality === "field"
@@ -366,8 +367,11 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
         <span>{field ? "FIELD MARKUP" : systems ? "DEPENDENCY VIEW" : "DRAWING REGISTER"}</span>
       </figcaption>}
       {hasDetail && !preview && <div className="proof-view-picker" role="group" aria-label={plate.name + " drawings"}>
-        <button type="button" aria-pressed={!inset} onClick={() => choosePlate(false)}>{id === "WTH-01" ? "Overhead sequence" : "Contract map"}</button>
-        <button type="button" aria-pressed={inset} onClick={() => choosePlate(true)}>{alternateLabel}</button>
+        {[software, !software].map(alternate => (
+          <button key={String(alternate)} type="button" aria-pressed={inset === alternate} onClick={() => choosePlate(alternate)}>
+            {alternate ? alternateLabel : standardLabel}
+          </button>
+        ))}
       </div>}
       {hasDetail && inset ? <LinkedDetail id={id} systems={systems} field={field} /> : systems ? (
         <StateDiagram id={id} name={plate.name} nodes={plate.nodes} />
@@ -426,7 +430,7 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
       )}
       {(plate.note || field || inset) && <p>
         {field && !inset && <b className="revision-ref">△ 1 </b>}
-        {inset && id === "TRUE-02" ? <><span>Local test · SharedExpense.t.sol</span><code className="proof-test-name">testLargeExpenseWaitsForMajorityApprovalThenSettles()</code></>
+        {inset && software ? "Local test · SharedExpense.t.sol"
           : inset && id === "WTH-01" ? "C-02 · Reconstructed from private field notes."
           : field && id === "WTH-01"
           ? "Hold the second wrap until the light test and first wrap inspection are clear."

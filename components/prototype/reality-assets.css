@@ -527,7 +527,6 @@
 .expense-flow small { color: var(--reality-muted); font: 600 .68rem/1.25 var(--drawing-mono), monospace; }
 .expense-flow strong { font-size: .9rem; }
 .proof-inset[data-inset="systems"] .expense-flow li { border-left: 2px solid var(--reality-accent); padding-left: .7rem; }
-.proof-test-name { display: block; font-size: .8rem; overflow-wrap: anywhere; }
 .proof-workbench .window-control { min-width: 44px; min-height: 44px; }
 .method-sketch { display: block; width: 100%; max-height: 75px; margin-block: .6rem 0; color: var(--foreground); }
 .method-sketch .sketch-guide { opacity: .25; }
