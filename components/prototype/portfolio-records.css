@@ -47,6 +47,7 @@
 }
 .case-receipt .inline-action { margin-block-start: 8px; padding-inline: 13px; border: 1px solid currentColor; }
 .case-receipt .inline-action:hover { background: var(--secondary); }
+#work .proof-workbench { scroll-margin-block: 68px 12px; }
 #work .proof-workbench .reality-proof-plate { border: 0; }
 #work .proof-workbench .reality-proof-plate > p { color: var(--reality-muted); }
 .method-record .proof-link {
@@ -66,6 +67,7 @@
 .method-record[data-method-step="4"] .proof-link { scroll-margin-bottom: 12px; }
 @media (max-width: 767px) {
   .project-sheet[data-case] { border-inline-start: 0; border-block-start: 3px solid var(--reality-accent); }
+  #work .proof-workbench { scroll-margin-bottom: calc(36px + env(safe-area-inset-bottom)); }
   .method-record[data-method-step="4"] .proof-link {
     scroll-margin-bottom: calc(36px + env(safe-area-inset-bottom));
   }

@@ -7,10 +7,22 @@ import { RealityProofPlate } from "./reality-assets"
 export function ProofWorkbench({ id, sheet }: {id: string; sheet: "F1" | "F3"}) {
   const [visible, setVisible] = useState(true)
   const workPreview = sheet === "F1"
+  const dismissLabel = workPreview ? "Dismiss drawing" : "Dismiss workbench window"
   const restoreLabel = workPreview ? "Restore drawing" : "Restore workbench window"
   const patternId = useId()
   const content = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
+  function togglePreview() {
+    setVisible(current => !current)
+    if (!workPreview || visible) return
+    requestAnimationFrame(() => {
+      const drawing = content.current
+      if (!drawing?.firstElementChild) return
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+      drawing.parentElement?.scrollIntoView({ block: "nearest", behavior })
+    })
+  }
+
   useEffect(() => {
     const node = content.current
     if (!node) return
@@ -32,8 +44,8 @@ export function ProofWorkbench({ id, sheet }: {id: string; sheet: "F1" | "F3"}) 
       label={workPreview ? (id === "WTH-01" ? "Win the Handoff / Drawing preview" : "Truemate / Drawing preview") : "F3 / WORKBENCH"}
       control={
         <button type="button" ref={toggle} className="window-control" aria-expanded={visible}
-          aria-controls={patternId+"-sheet"} aria-label={visible ? "Dismiss workbench window" : restoreLabel}
-          onClick={() => setVisible(current => !current)}>
+          aria-controls={patternId+"-sheet"} aria-label={visible ? dismissLabel : restoreLabel}
+          onClick={togglePreview}>
           {visible ? "[×]" : workPreview ? "Restore" : "[+]"}
         </button>
       }>
