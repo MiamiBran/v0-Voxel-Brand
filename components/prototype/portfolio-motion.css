@@ -123,7 +123,7 @@
 @media(prefers-reduced-motion:no-preference) {
   .sheet-section[data-entered='true'] .reality-divider i { transform-origin:left; animation:floor-rule .95s cubic-bezier(.2,.75,.25,1) both; }
   .sheet-section[data-entered='true'] .chapter-title { animation:chapter-heading .59s cubic-bezier(.18,.77,.26,1) both; }
-  .sheet-section[data-entered='true'] .project-stack,.sheet-section[data-entered='true'] .study-index { animation:file-arrival .65s cubic-bezier(.18,.77,.26,1) both; }
+  .sheet-section[data-entered='true'] .work-case,.sheet-section[data-entered='true'] .study-index { animation:file-arrival .65s cubic-bezier(.18,.77,.26,1) both; }
 }
 @keyframes floor-rule { from {transform:scaleX(.05);} }
 @keyframes chapter-heading { from {clip-path:inset(0 0 90%);translate:0 .18em;} to {clip-path:inset(-20%);translate:0 0;} }

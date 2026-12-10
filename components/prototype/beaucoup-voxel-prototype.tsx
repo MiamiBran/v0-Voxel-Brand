@@ -114,6 +114,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
       requestAnimationFrame(() => focusSheetSection(target, false))
     }
   }
+  const previewAfter = phoneLayout ? workId : projects[projects.length - 1].id
   const compare = comparing && Boolean(project)
   const comparisonProject = compare ? projects.find(item => item.id !== inspected) : undefined
 
@@ -143,8 +144,8 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
         <RealityDivider number={1} />
         <h2 className="chapter-title">Selected work</h2>
         <div className="work-grid reality-panel-stack">
-          <div className="project-stack">
-            {projects.map((item, index) => <DraftingPanel key={item.id} id={item.id} label={item.id + " / " + (index === 0 ? "Field method" : "Local build")}>
+          {projects.flatMap((item, index) => {
+            const card = <DraftingPanel key={item.id} id={item.id} className="work-case" label={item.id + " / " + (index === 0 ? "Field method" : "Local build")}>
               <button className="case-button" aria-expanded={phoneLayout ? inspected === item.id : expanded === item.id}
                 aria-haspopup={phoneLayout ? "dialog" : undefined}
                 aria-controls={phoneLayout ? "project-sheet" : "case-detail-" + item.id}
@@ -153,7 +154,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
                   if (phoneLayout) inspect(item.id, `[data-panel="${item.id}"] .case-button`)
                   else {setWorkId(item.id); setExpanded(expanded === item.id ? null : item.id)}
                 }}
-                onMouseEnter={() => {if (!expanded) setWorkId(item.id)}} onFocus={() => {if (!expanded) setWorkId(item.id)}}>
+                onMouseEnter={() => {if (!phoneLayout && !expanded) setWorkId(item.id)}} onFocus={() => {if (!phoneLayout && !expanded) setWorkId(item.id)}}>
                 <h3>{item.title}</h3><p>{projectNotes[item.id].summary}</p>
                 <span className="inline-action">{phoneLayout ? "Open case" : expanded === item.id ? "Close summary" : "Read summary"} <i aria-hidden="true">{phoneLayout ? "↗" : expanded === item.id ? "−" : "+"}</i></span>
               </button>
@@ -163,9 +164,9 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
                   <button className="inline-action" aria-haspopup="dialog" onClick={e=>{rememberOpener(e);inspect(item.id, `[data-panel="${item.id}"] .case-receipt button`)}}>Open case ↗</button>
                 </div></div>
               </div>
-            </DraftingPanel>)}
-          </div>
-          <ProofWorkbench sheet="F1" id={workId} />
+            </DraftingPanel>
+            return item.id === previewAfter ? [card, <ProofWorkbench key="F1-workbench" sheet="F1" id={workId} />] : [card]
+          })}
         </div>
       </section>
       <OperatingSequence evidenceStep={evidenceStep} onInspect={step => inspect("WTH-01", methodProofOpener, step)} />

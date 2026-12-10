@@ -67,12 +67,12 @@
 .cover-drawing { min-width: 0; }
 .chapter-title { font-size: clamp(3.25rem, 6.3vw, 7rem); line-height: .98; margin-block: 1.5rem clamp(28px, 3.25vw, 48px); }
 .work-grid, .method-grid, .lab-grid { display: grid; align-items: start; gap: clamp(32px, 5vw, 82px); }
-.work-grid { grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr); }
+.work-grid { grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr); row-gap: 30px; }
 .method-grid { grid-template-columns: minmax(0, 1fr) minmax(0, .82fr); }
 .lab-grid { grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); }
-.project-stack { display: grid; gap: 30px; min-width: 0; }
-.project-stack > :last-child { margin-inline-start: 7%; }
-.work-grid > .proof-workbench { margin-top: clamp(15px, 3.6vw, 56px); }
+.work-grid > .work-case { grid-column: 1; }
+.work-grid > [data-panel="TRUE-02"] { margin-inline-start: 7%; }
+.work-grid > .proof-workbench { grid-area: 1 / 2 / span 2 / 3; margin-top: clamp(15px, 3.6vw, 56px); }
 .lab-grid > .proof-workbench { margin-top: clamp(30px, 6vw, 82px); }
 .editable-panel { position: relative; min-width: 0; background: var(--card); border: 1px solid var(--border); }
 .editable-panel[data-dragging='true'] { box-shadow: 6px 7px 0 color-mix(in srgb, var(--foreground) 13%, transparent); user-select: none; }
@@ -148,8 +148,10 @@
   .cover-drawing { width: 100%; }
   .chapter-title { margin: 18px 0 22px; font-size: clamp(40px, 11vw, 64px); }
   .work-grid > .proof-workbench, .lab-grid > .proof-workbench { margin-top: 0; }
-  .project-stack { gap: 20px; }
-  .project-stack > :last-child { margin-inline-start: 10px; }
+  #work .work-grid > * { grid-area: auto; }
+  #work .work-grid > [data-panel="WTH-01"] { margin-inline: 0 10px; }
+  #work .work-grid > [data-panel="TRUE-02"] { margin-inline: 10px; }
+  #work .work-grid > .proof-workbench { margin-inline: 10px 0; }
   .editable-grip { cursor: auto; touch-action: pan-y; }
   .contact-copy { grid-template-columns: 1fr; justify-items: start; gap: 15px; padding: 20px 0 0; }
   .contact-copy p { max-width: 34ch; }
