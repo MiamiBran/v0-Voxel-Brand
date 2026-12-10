@@ -12,6 +12,21 @@ export function ProofWorkbench({ id, sheet }: {id: string; sheet: "F1" | "F3"}) 
   const patternId = useId()
   const content = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
+
+  function revealFocusedControl() {
+    const control = toggle.current
+    if (!workPreview || !control?.matches(":focus-visible")) return
+
+    requestAnimationFrame(() => {
+      if (document.activeElement !== control) return
+      const masthead = document.querySelector(".reality-bar")
+      if (!masthead) return
+
+      const offset = control.getBoundingClientRect().top - masthead.getBoundingClientRect().bottom - 6
+      if (offset < 0) window.scrollBy({ top: offset, behavior: "instant" })
+    })
+  }
+
   function togglePreview() {
     setVisible(current => !current)
     if (!workPreview || visible) return
@@ -45,7 +60,7 @@ export function ProofWorkbench({ id, sheet }: {id: string; sheet: "F1" | "F3"}) 
       control={
         <button type="button" ref={toggle} className="window-control" aria-expanded={visible}
           aria-controls={patternId+"-sheet"} aria-label={visible ? dismissLabel : restoreLabel}
-          onClick={togglePreview}>
+          onClick={togglePreview} onFocus={revealFocusedControl}>
           {visible ? "[×]" : workPreview ? "Restore" : "[+]"}
         </button>
       }>
