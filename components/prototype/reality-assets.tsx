@@ -19,7 +19,7 @@ export function RealityDivider({ number }: { number: 1 | 2 | 3 | 4 }) {
   )
 }
 
-const plates: Record<string, { name: string; nodes: string[]; note: string }> = {
+const plates: Record<string, { name: string; nodes: string[]; note?: string }> = {
   "WTH-01": {
     name: "Overhead sequence",
     nodes: [
@@ -32,7 +32,6 @@ const plates: Record<string, { name: string; nodes: string[]; note: string }> = 
       "Combined smoke",
       "Hood final",
     ],
-    note: "C-01 · The overhead chain must finish before the flooring crew receives the area.",
   },
   "TRUE-02": {
     name: "Local contract build",
@@ -314,14 +313,17 @@ function OverheadSequence({ field }: { field: boolean }) {
         <path d={cross(10, 35, 3) + cross(410, 35, 3)} fill="none" stroke="currentColor" opacity=".45" />
         <ProofDetail id="WTH-01" reality={field ? "field" : "plan"} />
       </svg>
-      <ol role="list" aria-label="Overhead steps before floor release">
-        {steps.map((label, index) => (
-          <li key={label}>
-            <span className="overhead-sequence__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-            <span>{field && index === fieldHold ? <mark>{label}</mark> : label}</span>
-          </li>
-        ))}
-      </ol>
+      <details>
+        <summary>Read the {steps.length} overhead steps</summary>
+        <ol role="list" aria-label="Overhead steps before floor release">
+          {steps.map((label, index) => (
+            <li key={label}>
+              <span className="overhead-sequence__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              <span>{field && index === fieldHold ? <mark>{label}</mark> : label}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
     </div>
   )
 }
@@ -412,7 +414,7 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
           })}
         </svg>
       )}
-      <p>
+      {(plate.note || field || inset) && <p>
         {field && !inset && <b className="revision-ref">△ 1 </b>}
         {inset && id === "TRUE-02" ? <><span>Local test · SharedExpense.t.sol</span><code className="proof-test-name">testLargeExpenseWaitsForMajorityApprovalThenSettles()</code></>
           : inset && id === "WTH-01" ? "C-02 · Reconstructed from private field notes."
@@ -421,7 +423,7 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
           : field && id === "TRUE-02"
             ? "Local Foundry run · December 10, 2026. All 47 tests passed across five suites."
             : plate.note}
-      </p>
+      </p>}
     </figure>
   )
 }

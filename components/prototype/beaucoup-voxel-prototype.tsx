@@ -222,7 +222,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
       focusTarget={evidenceStep >= 0 ? "record-" + evidenceSteps[evidenceStep] : undefined}>
       {inspected && <>
         {compare && <p className="compare-intro">What releases the next step? In the kitchen, the overhead inspection chain clears floor access. In Truemate, a majority approval releases a shared expense.</p>}
-        {project && !compare && <p className="case-lead">{project.id === "WTH-01" ? "Floor access depends on completing the overhead inspection sequence." : "A large shared expense stays pending until a majority approves."}</p>}
+        {project && !compare && <p className="case-lead">{project.id === "WTH-01" ? "Flooring can start after the final hood inspection." : "A large shared expense stays pending until a majority approves."}</p>}
         <RealityProofPlate id={inspected} caption={compare ? project?.title : undefined} />
         {project && <div className="plate-compare">
           <button className="inline-action" type="button" aria-expanded={compare} aria-controls="other-proof"
