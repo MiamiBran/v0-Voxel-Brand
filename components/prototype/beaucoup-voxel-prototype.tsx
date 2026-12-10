@@ -119,6 +119,33 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
   const compare = comparisonOpen && Boolean(project)
   const comparisonProject = compare ? projects.find(item => item.id !== inspected) : undefined
 
+  function toggleWorkSummary(id: string, trigger: HTMLButtonElement, keyboard: boolean) {
+    setWorkId(id)
+    setExpanded(expanded === id ? null : id)
+    if (expanded === id) return
+
+    requestAnimationFrame(async () => {
+      const fold = document.getElementById("case-detail-" + id)
+      const action = fold?.querySelector("button")
+      const title = trigger.querySelector("h3")
+      const masthead = document.querySelector(".reality-bar")
+      if (!fold || !action || !title || !masthead) return
+
+      // A closing summary above this card can move the action into view on its own.
+      const previous = expanded && document.getElementById("case-detail-" + expanded)
+      if (previous) await Promise.allSettled(previous.getAnimations().map(animation => animation.finished))
+      if (fold.dataset.open !== "true" || document.activeElement !== trigger) return
+
+      const needed = action.getBoundingClientRect().bottom + 12 - window.innerHeight
+      const clearance = title.getBoundingClientRect().top - masthead.getBoundingClientRect().bottom - 6
+      const shift = Math.min(needed, clearance)
+      if (shift <= 0) return
+
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      window.scrollBy({ top: shift, behavior: reduced || keyboard ? "instant" : "smooth" })
+    })
+  }
+
   function toggleComparison(event: MouseEvent<HTMLButtonElement>) {
     const button = event.currentTarget
     button.focus({ preventScroll: true })
@@ -163,7 +190,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
                 onClick={e => {
                   rememberOpener(e)
                   if (phoneLayout) inspect(item.id, `[data-panel="${item.id}"] .case-button`)
-                  else {setWorkId(item.id); setExpanded(expanded === item.id ? null : item.id)}
+                  else toggleWorkSummary(item.id, e.currentTarget, e.detail === 0)
                 }}
                 onPointerMove={event => {
                   const previous = lastPointer.current
