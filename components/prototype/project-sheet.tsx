@@ -82,6 +82,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
         requestAnimationFrame(() => requestAnimationFrame(restore))
       }
       dialog.style.removeProperty("--pull-distance")
+      dialog.removeAttribute("data-pulling")
       gripStart.current = null
       contentStart.current = null
       startedOutside.current = false
@@ -103,6 +104,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     if (!event.isPrimary || event.button !== 0 || !window.matchMedia(mobileViewport).matches) return
     if ((event.target as Element).closest("button")) return
     gripStart.current = { id: event.pointerId, y: event.clientY }
+    dialogRef.current?.setAttribute("data-pulling", "true")
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
@@ -117,8 +119,11 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     const start = gripStart.current
     if (!start || start.id !== event.pointerId) return
     gripStart.current = null
-    dialogRef.current?.style.removeProperty("--pull-distance")
-    if (event.type === "pointerup" && event.clientY - start.y >= swipeDistance) onClose()
+    const dismiss = event.type === "pointerup" && event.clientY - start.y >= swipeDistance
+    const dialog = dialogRef.current
+    dialog?.removeAttribute("data-pulling")
+    if (!dismiss || !caseRecord) dialog?.style.removeProperty("--pull-distance")
+    if (dismiss) onClose()
   }
 
   // At the top of a plate a downward swipe dismisses it. Further down, the

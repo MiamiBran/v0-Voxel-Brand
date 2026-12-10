@@ -193,6 +193,12 @@ body:has(.reality-sheet) {
   to { translate: 0 0; }
 }
 
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .project-sheet[data-case][open]:not([data-pulling]) {
+    transition: transform 190ms cubic-bezier(.2,.76,.25,1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .project-sheet[open] {
     animation: none;
