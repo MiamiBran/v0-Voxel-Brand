@@ -281,11 +281,11 @@ function WorkProofPreview({ id, reality }: { id: string; reality: "plan" | "fiel
           <>
             <text x="29" y="24" className="proof-heading">Kitchen section · Floor release</text>
             <ProofDetail id={id} reality={reality} />
-            <path d="M29 108H217m0-9v18" fill="none" stroke="currentColor" strokeWidth="1.2" />
-            <path d="M217 108h171m-6 -4 6 4-6 4" fill="none" stroke="var(--reality-accent)" strokeWidth="2" />
-            <circle cx="217" cy="108" r="3" fill="var(--card)" stroke="currentColor" />
+            <path d="M29 108H198m0-9v18" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M198 108H388m-6 -4 6 4-6 4" fill="none" stroke="var(--reality-accent)" strokeWidth="2" />
+            <circle cx="198" cy="108" r="3" fill="var(--card)" stroke="currentColor" />
             <text x="29" y="132" className="proof-node">Overhead</text>
-            <text x="217" y="132" textAnchor="middle" className="proof-node">Hood final</text>
+            <text x="198" y="132" textAnchor="middle" className="proof-node">Hood final</text>
             <text x="388" y="132" textAnchor="end" className="proof-node">Floor access</text>
           </>
         ) : (

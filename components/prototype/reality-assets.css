@@ -429,6 +429,10 @@
   font-size: 15px;
 }
 
+@media (max-width: 767px) {
+  .work-proof-preview :is(.proof-heading, .proof-node) { font-size: 17px; }
+}
+
 .proof-view-picker {
   display: flex; gap: 12px; border-bottom: 1px solid var(--border);
   padding-inline: 8px; align-items: stretch;
