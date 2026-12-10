@@ -41,7 +41,7 @@ const projectNotes: Record<string, { summary: string; systems: string; records: 
     ],
   },
   "TRUE-02": {
-    summary: "I built a shared-house ledger in six contracts. A large expense waits for majority approval. The local build passed 47 tests in five suites on December 10, 2026. Deployment remains unverified.",
+    summary: "I built a shared-house ledger. Large expenses need a majority vote. All 47 tests passed locally. Deployment is unverified.",
     systems: "One house constitution governs four working modules.",
     records: [
       ["Foundation", "HouseConstitution defines membership. TrueMate supplies the house token."],
