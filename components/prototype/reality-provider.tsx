@@ -411,7 +411,11 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
       }
       // Capture the viewport at its current scroll position. The browser composites
       // the old and new surfaces, including the tower and any live canvas drawing.
-      if (typeof document.startViewTransition === "function") {
+      // WebKit can paint the scrolled page over its toolbar snapshot on phones.
+      const keepToolbarLive = window.scrollY > 0 && navigator.vendor === "Apple Computer, Inc." &&
+        window.matchMedia("(max-width: 767px) and (pointer: coarse)").matches &&
+        switchButton.current?.closest(".reality-bar")
+      if (typeof document.startViewTransition === "function" && !keepToolbarLive) {
         document.documentElement.dataset.realityTransition = "native"
         flushSync(() => setOutgoingInk(ink))
         const transition = document.startViewTransition(apply)
@@ -419,8 +423,8 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
         transition.ready.catch(() => {})
         transition.finished.then(finish, finish)
       } else {
-        // Older engines change the sheet while the ink shutter covers the viewport.
-        document.documentElement.dataset.realityTransition = "shutter"
+        // Change the sheet while the existing ink shutter covers its drawings.
+        document.documentElement.dataset.realityTransition = keepToolbarLive ? "toolbar-shutter" : "shutter"
         flushSync(() => setOutgoingInk(ink))
         timer.current = window.setTimeout(() => {
           apply()

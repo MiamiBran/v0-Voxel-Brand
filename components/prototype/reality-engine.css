@@ -386,11 +386,12 @@ html[data-reality-transition='native']::view-transition-new(reality-registration
   from { transform: translateX(-34px); }
   to { transform: translateX(calc(100vw + 34px)); }
 }
-html[data-reality-transition='shutter'] .reality-wipe__shutter {
+html[data-reality-transition='toolbar-shutter'] .reality-bar { z-index: 86; }
+html:is([data-reality-transition='shutter'], [data-reality-transition='toolbar-shutter']) .reality-wipe__shutter {
   display: block; position: absolute; inset: 0; background: currentColor;
   animation: reality-overprint 330ms cubic-bezier(.5,.03,.42,1) both;
 }
-html[data-reality-transition='shutter'] .reality-wipe__edge {
+html:is([data-reality-transition='shutter'], [data-reality-transition='toolbar-shutter']) .reality-wipe__edge {
   animation: reality-datum-pass 165ms cubic-bezier(.5,.03,.42,1) 2 both;
 }
 @keyframes reality-overprint {
