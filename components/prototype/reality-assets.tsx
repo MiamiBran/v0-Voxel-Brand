@@ -247,11 +247,23 @@ function LinkedDetail({ id, systems, field }: { id: string; systems: boolean; fi
       <li><small>01 / PROPOSE</small><strong>Large expense</strong></li>
       <li><small>02 / CHECK</small><strong>Majority approval</strong></li>
       <li><small>03 / RELEASE</small><strong>Settle expense</strong></li>
-    </ol> : <div className="week-drawing">
-      <span></span><b>Week A</b><b>Week B</b>
-      <strong>Air balance</strong><i aria-label="Scheduled">●</i><i>—</i>
-      <strong>Concrete polish</strong><i>—</i><i aria-label="Scheduled">●</i>
-    </div>}
+    </ol> : <table className="week-drawing" aria-label={heading}>
+      <thead>
+        <tr><td /><th scope="col">Week A</th><th scope="col">Week B</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Air balance</th>
+          <td data-scheduled><span aria-hidden="true">●</span><span className="sr-only">Scheduled</span></td>
+          <td><span aria-hidden="true">—</span><span className="sr-only">Unscheduled</span></td>
+        </tr>
+        <tr>
+          <th scope="row">Concrete polish</th>
+          <td><span aria-hidden="true">—</span><span className="sr-only">Unscheduled</span></td>
+          <td data-scheduled><span aria-hidden="true">●</span><span className="sr-only">Scheduled</span></td>
+        </tr>
+      </tbody>
+    </table>}
     <p>{software ? systems ? "SharedExpense waits for the approval threshold before settlement." : field ? "The local test checks that a large expense waits for majority approval before settling." : "One roommate proposes the expense. The household must approve it before it can settle."
       : systems ? "The two operations require separate weeks. Overlap violates the dust exclusion." : field ? "Polishing dust interferes with the air-balance test. Separate the windows when marking up the schedule." : "Two illustrative weeks show the separation. The actual job dates remain private."}</p>
   </div>

@@ -493,12 +493,13 @@
 .proof-inset h4 { margin: 0 0 1rem; font: 600 clamp(17px, 2vw, 25px)/1.1 var(--reality-display); }
 .reality-proof-plate .proof-inset p { border: 0; padding: 12px 0 0; font-size: .85rem; line-height: 1.45; }
 .week-drawing {
-  display: grid; grid-template-columns: minmax(7rem, 1.4fr) repeat(2, minmax(3.2rem, 1fr));
-  align-items: center; color: var(--foreground); font: 500 .75rem/1.4 var(--drawing-mono), monospace;
+  width: 100%; border-collapse: collapse; table-layout: fixed;
+  color: var(--foreground); font: 500 .75rem/1.4 var(--drawing-mono), monospace;
 }
-.week-drawing > * { min-height: 30px; padding: 5px; border-bottom: 1px solid var(--border); }
-.week-drawing i { color: var(--reality-accent); font-style: normal; }
-.proof-inset[data-inset="field"] .week-drawing i[aria-label] { background: repeating-linear-gradient(-45deg, transparent 0 5px, color-mix(in srgb, var(--reality-accent) 20%, transparent) 5px 6px); }
+.week-drawing :is(th, td) { height: 30px; padding: 5px; border-bottom: 1px solid var(--border); text-align: left; }
+.week-drawing thead td { width: 42%; }
+.week-drawing tbody td { color: var(--reality-accent); }
+.proof-inset[data-inset="field"] .week-drawing [data-scheduled] { background: repeating-linear-gradient(-45deg, transparent 0 5px, color-mix(in srgb, var(--reality-accent) 20%, transparent) 5px 6px); }
 .expense-flow { list-style: none; padding: 0; margin: 0; }
 .expense-flow li { position: relative; display: grid; grid-template-columns: 7rem 1fr; align-items: baseline; border-top: 1px solid var(--border); padding: 7px 0; }
 .expense-flow small { color: var(--reality-muted); font: 600 .68rem/1.25 var(--drawing-mono), monospace; }
@@ -516,7 +517,6 @@
 .method-record .method-sketch + h3 { margin-top: .35em; }
 .reality-proof-plate { container-type: inline-size; }
 @container (max-width: 300px) {
-  .week-drawing { grid-template-columns: minmax(5.25rem, 1.2fr) repeat(2, minmax(2.5rem, 1fr)); }
   .proof-view-picker { gap: 8px; }
   .expense-flow li { grid-template-columns: 6.2rem 1fr; }
 }
