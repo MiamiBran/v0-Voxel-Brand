@@ -36,7 +36,12 @@ export function useProofAddress() {
 }
 
 export type ProofReturn = { key: string; opener: string; x: number; y: number; width: number }
-type ProofView = { alternatePlates?: Record<string, boolean>; comparisonOpen?: boolean; scrollTop?: number }
+type ProofView = {
+  alternatePlates?: Record<string, boolean>
+  comparisonOpen?: boolean
+  overheadSequenceOpen?: boolean
+  scrollTop?: number
+}
 
 export function readProofView(): ProofView {
   return typeof window === "undefined" ? {} : window.history.state?.sheetView ?? {}

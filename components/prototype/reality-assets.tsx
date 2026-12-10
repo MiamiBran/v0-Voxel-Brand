@@ -334,7 +334,7 @@ function OverheadSequence({ field, open, onToggle }: {
 
 function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boolean; caption?: string }) {
   const [inset, setInset] = useState(() => !preview && Boolean(readProofView().alternatePlates?.[id]))
-  const [sequenceOpen, setSequenceOpen] = useState(false)
+  const [sequenceOpen, setSequenceOpen] = useState(() => !preview && readProofView().overheadSequenceOpen === true)
   const { reality } = useReality()
   const plate = plates[id]
   if (!plate) return null
@@ -354,6 +354,11 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
     updateProofView({ alternatePlates: { ...readProofView().alternatePlates, [id]: alternate } })
     setInset(alternate)
   }
+  function toggleSequence(open: boolean) {
+    if (open === sequenceOpen) return
+    setSequenceOpen(open)
+    updateProofView({ overheadSequenceOpen: open })
+  }
   return (
     <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={caption ? caption + " · " + drawingName : drawingName}>
       {!preview && <figcaption>
@@ -367,7 +372,7 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
       {hasDetail && inset ? <LinkedDetail id={id} systems={systems} field={field} /> : systems ? (
         <StateDiagram id={id} name={plate.name} nodes={plate.nodes} />
       ) : id === "WTH-01" ? (
-        <OverheadSequence field={field} open={sequenceOpen} onToggle={setSequenceOpen} />
+        <OverheadSequence field={field} open={sequenceOpen} onToggle={toggleSequence} />
       ) : (
         <svg viewBox={`0 0 420 ${h}`} role="img" aria-label={plate.name}>
           <g fill="none" stroke="currentColor" strokeWidth=".75" opacity=".45">
