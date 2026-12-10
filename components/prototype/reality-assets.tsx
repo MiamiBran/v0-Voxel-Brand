@@ -24,7 +24,7 @@ const plates: Record<string, { name: string; nodes: string[]; note: string }> = 
     nodes: [
       "Hood install",
       "Ductwork",
-      "Wrap inspection",
+      "Light test and first wrap inspection",
       "Second wrap",
       "Fire suppression",
       "Air balance",
@@ -142,18 +142,22 @@ function ProofDetail({ id, reality }: { id: string; reality: "plan" | "field" | 
 
 function StateDiagram({ id, nodes, name }: { id: string; nodes: string[]; name: string }) {
   const marker = useId().replace(/:/g, "")
-  const node = (x: number, y: number, label: string, index: number, width = 163) => (
-    <g key={label} className="proof-reading-node" style={{ "--stage": index } as CSSProperties} transform={`translate(${x} ${y})`}>
-      <rect x="0" y="0" width={width} height="32" fill="var(--card)" stroke="currentColor" strokeWidth=".8" />
-      <path d="M0 8V0h9" fill="none" stroke="#c8e79a" strokeWidth="2" />
-      <text x={label.length > 15 ? 3 : 8} y="21" className="state-index">
-        {String(index + 1).padStart(2, "0")}
-      </text>
-      <text x={label.length > 15 ? 20 : 28} y="21" className="state-label">
-        {label}
-      </text>
-    </g>
-  )
+  const node = (x: number, y: number, label: string, index: number, width = 163, lines?: [string, string]) => {
+    const compact = label.length > 15
+    const textX = compact ? 20 : 28
+    return (
+      <g key={label} className="proof-reading-node" style={{ "--stage": index } as CSSProperties} transform={`translate(${x} ${lines ? y - 4 : y})`}>
+        <rect x="0" y="0" width={width} height={lines ? 40 : 32} fill="var(--card)" stroke="currentColor" strokeWidth=".8" />
+        <path d="M0 8V0h9" fill="none" stroke="#c8e79a" strokeWidth="2" />
+        <text x={compact ? 3 : 8} y={lines ? 25 : 21} className="state-index">
+          {String(index + 1).padStart(2, "0")}
+        </text>
+        <text x={textX} y={lines ? 18 : 21} className="state-label">
+          {lines ? <>{lines[0]}<tspan x={textX} dy="14">{lines[1]}</tspan></> : label}
+        </text>
+      </g>
+    )
+  }
   const arrow = (d: string, key?: string | number) => (
     <path key={key} d={d} fill="none" stroke="currentColor" strokeWidth="1.1" markerEnd={`url(#${marker})`} />
   )
@@ -161,7 +165,8 @@ function StateDiagram({ id, nodes, name }: { id: string; nodes: string[]; name: 
   const trueMate = id === "TRUE-02"
   const viewHeight = wth ? 252 : trueMate ? 260 : 216
   return (
-    <svg viewBox={`0 0 420 ${viewHeight}`} role="img" aria-label={name}>
+    <svg viewBox={`0 0 420 ${viewHeight}`} role="img" aria-label={name} aria-describedby={wth ? marker + "-order" : undefined}>
+      {wth && <desc id={marker + "-order"}>{nodes.join(", ")}. Release floor work after hood final.</desc>}
       <defs>
         <marker
           id={marker}
@@ -183,10 +188,10 @@ function StateDiagram({ id, nodes, name }: { id: string; nodes: string[]; name: 
           {nodes.map((label, i) => {
             const row = Math.floor(i / 2)
             const col = row % 2 ? 1 - (i % 2) : i % 2
-            return node(col ? 229 : 22, 37 + row * 47, label, i, 169)
+            return node(col ? 229 : 22, 37 + row * 47, label, i, 169, i === 2 ? ["Light test", "Wrap inspection"] : undefined)
           })}
           {arrow("M191 53h36")}
-          {arrow("M314 70v12")}
+          {arrow("M314 70v8")}
           {arrow("M229 100h-36")}
           {arrow("M107 117v12")}
           {arrow("M191 147h36")}
@@ -288,9 +293,7 @@ function WorkProofPreview({ id, reality }: { id: string; reality: "plan" | "fiel
 
 function OverheadSequence({ field }: { field: boolean }) {
   const fieldHold = 2
-  const steps = plates["WTH-01"].nodes.map((label, index) =>
-    index === fieldHold ? "Light test and first wrap inspection" : label
-  )
+  const steps = plates["WTH-01"].nodes
 
   return (
     <div className="overhead-sequence">
