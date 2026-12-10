@@ -1119,7 +1119,7 @@ export function DitheredVoxelFooter({ movedCount, onResetGrid, onNavigate, onHov
           <button type="button" onClick={()=>onNavigate("work")}>Selected work ↑</button>
           <button type="button" onClick={()=>onNavigate("lab")}>Lab &amp; about ↑</button>
           <a href="#reality-sheet">Back to cover ↑</a>
-          {movedCount>0 && <button type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}
+          {movedCount>0 && <button className="footer-reset" type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}
         </nav>
       </div>
       <HorizonScene key={reality + take} reality={reality} inspectionStatus={inspectionStatus}

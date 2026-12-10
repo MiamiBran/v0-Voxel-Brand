@@ -83,6 +83,10 @@
 .window-control { padding: 3px 12px; display: grid; place-items: center; font-size: 13px; }
 .window-control:hover, .proof-link:hover, .study-index button:hover { background: var(--secondary); }
 .sheet-reset { position: fixed; z-index: 39; bottom: 20px; right: 20px; }
+@media (min-width: 768px) {
+  .footer-head nav .footer-reset { display: none; }
+  body:has(.footer-horizon[data-visible="true"]) .sheet-reset { bottom: 72px; }
+}
 .case-button { width: 100%; display: block; padding: clamp(20px, 2.2vw, 36px); text-align: left; }
 .case-button h3 { font-size: clamp(30px, 3.6vw, 58px); line-height: 1; }
 .case-button p, .section-deck, .spec-notes dd, .lab-note { font-size: clamp(15px, 1.15vw, 18px); line-height: 1.5; }
