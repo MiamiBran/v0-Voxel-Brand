@@ -67,6 +67,10 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
   const [labId, setLabId] = useState(labContent.items[0].id)
   const [expanded, setExpanded] = useState<string | null>(null)
   const page = useRef<HTMLElement>(null)
+  const lastPointer = useRef<{ x: number; y: number } | null>(null)
+  const rememberPointer = ({ clientX, clientY }: { clientX: number; clientY: number }) => {
+    lastPointer.current = { x: clientX, y: clientY }
+  }
   useEffect(() => {
     const chapters = page.current?.querySelectorAll<HTMLElement>(".sheet-section:not(#top)")
     if (!chapters) return
@@ -145,7 +149,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
 
   return (<>
     <SheetPosition />
-    <main ref={page} className="sheet-page">
+    <main ref={page} className="sheet-page" onPointerMove={rememberPointer} onWheelCapture={rememberPointer}>
       <PortfolioCover onNavigate={goTo} onInspect={step=>inspect("WTH-01", ".kitchen-section .inline-action", step)} />
       <section id="work" data-section="WORK" className="sheet-section">
         <RealityDivider number={1} />
@@ -161,7 +165,12 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
                   if (phoneLayout) inspect(item.id, `[data-panel="${item.id}"] .case-button`)
                   else {setWorkId(item.id); setExpanded(expanded === item.id ? null : item.id)}
                 }}
-                onMouseEnter={() => {if (!phoneLayout && !expanded) setWorkId(item.id)}} onFocus={() => {if (!phoneLayout && !expanded) setWorkId(item.id)}}>
+                onPointerMove={event => {
+                  const previous = lastPointer.current
+                  if (event.clientX === previous?.x && event.clientY === previous.y) return
+                  if (event.pointerType !== "touch" && !phoneLayout && !expanded && workId !== item.id) setWorkId(item.id)
+                }}
+                onFocus={() => {if (!phoneLayout && !expanded) setWorkId(item.id)}}>
                 <h3>{item.title}</h3><p>{projectNotes[item.id].summary}</p>
                 <span className="inline-action">{phoneLayout ? "Open case" : expanded === item.id ? "Close summary" : "Read summary"} <i aria-hidden="true">{phoneLayout ? "↗" : expanded === item.id ? "−" : "+"}</i></span>
               </button>
