@@ -24,7 +24,8 @@ export function revealKitchenDrawing(section: Element | null | undefined, fitWho
 function KitchenDrawing({ dust }: { dust: boolean }) {
   const { reality } = useReality()
   const hatch = useId().replace(/:/g, "")
-  if (reality === "systems") return <svg className="kitchen-art dependency-art" viewBox="0 0 540 235" role="img" aria-label="Finish the eight overhead stages to release the floor. Separate air balance from concrete polishing by week.">
+  if (reality === "systems") return <svg className="kitchen-art dependency-art" viewBox="0 0 540 235" role="img"
+    aria-label={dust ? "Dependency drawing highlighting the separate polishing week." : "Dependency drawing highlighting the eight overhead stages and floor release."}>
     <g className="kitchen-guide" fill="none"><path d="M24 26H516M24 209H516M36 14V219M504 14V219" /></g>
     <g fill="none" className="kitchen-rule">
       <path d="M72 86H473M474 86v62h-76" className={dust ? "" : "kitchen-trace"} />
@@ -45,7 +46,8 @@ function KitchenDrawing({ dust }: { dust: boolean }) {
     <text x="157" y="171" textAnchor="end">Polishing</text>
     <text className="kitchen-range" x="157" y="188" textAnchor="end">SEPARATE WEEK</text>
   </svg>
-  return <svg className="kitchen-art" viewBox="0 0 540 235" role="img" aria-label="Illustrative kitchen section through the exhaust hood, overhead ductwork, cook line and floor">
+  return <svg className="kitchen-art" viewBox="0 0 540 235" role="img"
+    aria-label={dust ? "Kitchen section tracing polishing dust into the air above the concrete floor." : "Kitchen section tracing the exhaust hood and ductwork above the floor."}>
     <defs><pattern id={hatch} width="7" height="7" patternUnits="userSpaceOnUse"><path d="M-1 1l2-2m-1 8 7-7m-1 8 2-2" stroke="currentColor" strokeWidth=".7" opacity=".6"/></pattern></defs>
     <g className="kitchen-guide"><path d="M24 26H516M24 212H516M50 14V223M482 14V223M17 117H519" strokeDasharray="8 4 2 4"/></g>
     <g fill={'url(#'+hatch+')'} stroke="currentColor"><path d="M51 22h430v9H51zM50 32h8v162h-8zM50 194h432v10H50z"/></g>
@@ -65,7 +67,7 @@ function KitchenDrawing({ dust }: { dust: boolean }) {
       <path d="M33 193h22m425 0h25" />
       {[26,511].map(x => <g key={x}><circle cx={x} cy="193" r="8" /><text x={x} y="196.4" textAnchor="middle">A</text></g>)}
     </g>
-    <text x="340" y="217">Floor release</text>
+    <text x="340" y="217">{dust ? "Concrete floor" : "Floor release"}</text>
   </svg>
 }
 
