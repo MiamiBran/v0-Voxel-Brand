@@ -78,6 +78,24 @@ export function focusSheetSection(id: string, smooth: boolean) {
   })
 }
 
+export function revealFocusedEvidence(action: HTMLButtonElement, context: Element | null | undefined) {
+  if (!context || !action.matches(":focus-visible")) return
+
+  requestAnimationFrame(() => {
+    if (document.activeElement !== action || !context.isConnected) return
+
+    const top = (document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0) + 6
+    const margin = parseFloat(getComputedStyle(action).scrollMarginBottom) || 0
+    const bottom = window.innerHeight - Math.max(8, margin)
+    const minScroll = action.getBoundingClientRect().bottom - bottom
+    const maxScroll = context.getBoundingClientRect().top - top
+    if (minScroll > maxScroll) return
+
+    // Override native centering when the evidence and its action fit together.
+    window.scrollBy({ top: Math.min(maxScroll, Math.max(0, minScroll)), behavior: "instant" })
+  })
+}
+
 export function followSheetLink(event: MouseEvent<HTMLAnchorElement>) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   const hash = event.currentTarget.hash

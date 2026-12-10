@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { approachContent } from "@/lib/site-content"
 import { DraftingPanel } from "./drafting-board"
+import { revealFocusedEvidence } from "./proof-address"
 import { RealityDivider } from "./reality-assets"
 import { useReality } from "./reality-provider"
 
@@ -158,7 +159,16 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
               <p className="sheet-mono">{reality === "systems" ? "Kitchen dependency" : reality === "field" ? "Field markup" : "Kitchen remodel"} <span>{recordMark}</span></p>
               <RecordDrawing key={reality + step} step={step} reality={reality} />
               <h3>{title}</h3><p>{description}</p>
-              <button ref={inspectAction} className="proof-link" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect(step) }}>{record.link} <span aria-hidden="true">↗</span></button>
+              <button ref={inspectAction} className="proof-link" aria-haspopup="dialog"
+                onFocus={event => {
+                  const action = event.currentTarget
+                  if (step === 3 && deck.current?.contains(event.relatedTarget)) {
+                    revealFocusedEvidence(action, action.closest(".method-record")?.querySelector("h3"))
+                  }
+                }}
+                onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect(step) }}>
+                {record.link} <span aria-hidden="true">↗</span>
+              </button>
               <div className="record-register" role="group" aria-label="Select method record">
                 {stepLabels.map((label, index) => <button type="button" key={label}
                   aria-label={`Step ${index + 1}: ${label}`} aria-pressed={index === step} aria-controls="method-record"

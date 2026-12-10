@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type FocusEvent } from "react"
 import { useReality } from "./reality-provider"
+import { revealFocusedEvidence } from "./proof-address"
 
 const stages = ["Hood install", "Ductwork", "Light test / first wrap", "Second wrap", "Fire suppression", "Air balance", "Combined smoke", "Final"]
 const captions = {
@@ -23,22 +24,7 @@ export function revealKitchenDrawing(section: Element | null | undefined, fitWho
 
 function revealEvidenceWithDrawing({ currentTarget, relatedTarget }: FocusEvent<HTMLButtonElement>) {
   const sheet = currentTarget.closest(".kitchen-section")
-  if (!sheet?.contains(relatedTarget) || !currentTarget.matches(":focus-visible")) return
-
-  requestAnimationFrame(() => {
-    if (document.activeElement !== currentTarget) return
-    const drawing = sheet.querySelector(".kitchen-art")
-    if (!drawing) return
-
-    const top = (document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0) + 6
-    const bottom = window.innerHeight - 8
-    const minScroll = currentTarget.getBoundingClientRect().bottom - bottom
-    const maxScroll = drawing.getBoundingClientRect().top - top
-    if (minScroll > maxScroll) return
-
-    // Native focus scrolling can center the action above most of the drawing.
-    window.scrollBy({ top: Math.min(maxScroll, Math.max(0, minScroll)), behavior: "instant" })
-  })
+  if (sheet?.contains(relatedTarget)) revealFocusedEvidence(currentTarget, sheet.querySelector(".kitchen-art"))
 }
 
 function KitchenDrawing({ dust }: { dust: boolean }) {
