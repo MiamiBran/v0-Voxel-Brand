@@ -112,7 +112,19 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
     } else {
       const target = lab ? "lab" : "work"
       moveToAddress("#" + target, undefined, true)
-      requestAnimationFrame(() => focusSheetSection(target, false))
+      requestAnimationFrame(() => {
+        focusSheetSection(target, false)
+        if (!project) return
+
+        const card = page.current?.querySelector(`[data-panel="${project.id}"]`)
+        const action = card?.querySelector<HTMLButtonElement>(".case-button")
+        if (!card || !action) return
+
+        action.focus({ preventScroll: true })
+        if (action.getBoundingClientRect().bottom <= window.innerHeight - 24) return
+        const edge = document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0
+        window.scrollBy({ top: card.getBoundingClientRect().top - edge - 12, behavior: "instant" })
+      })
     }
   }
   const previewAfter = phoneLayout ? workId : projects[projects.length - 1].id
