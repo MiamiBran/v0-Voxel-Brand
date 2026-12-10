@@ -243,19 +243,23 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
     if (!horizon) return
     const page = document.documentElement
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const orientation = window.matchMedia("(orientation: landscape)")
+    const isLandscape = () => window.innerWidth > window.innerHeight
     let inView = false
     let reduced = motionPreference.matches
+    let landscape = isLandscape()
     let footerGap: number | null = null
     const rememberFooterGap = () => {
-      if (motionPreference.matches !== reduced) return
+      // WebKit can scroll using the new viewport before updating the orientation query.
+      if (motionPreference.matches !== reduced || isLandscape() !== landscape) return
       footerGap = inView ? Math.max(0, page.scrollHeight - page.clientHeight - window.scrollY) : null
     }
-    const keepFooterInView = (event: MediaQueryListEvent) => {
-      reduced = event.matches
+    const keepFooterInView = () => {
+      reduced = motionPreference.matches
+      landscape = isLandscape()
       if (footerGap === null) return
       const top = Math.max(0, page.scrollHeight - page.clientHeight - footerGap)
       if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: "instant" })
-      rememberFooterGap()
     }
     const update = () => {
       fieldActive.current = inView && !document.hidden
@@ -272,13 +276,15 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       rememberFooterGap()
     }, { threshold: [0, 0.24] })
     observer.observe(horizon)
-    // Changing the motion preference can resize the pinned method above the footer.
+    // The method and section layout above the footer can resize after either change.
     window.addEventListener("scroll", rememberFooterGap, { passive: true })
     motionPreference.addEventListener("change", keepFooterInView)
+    orientation.addEventListener("change", keepFooterInView)
     document.addEventListener("visibilitychange", update)
     return () => {
       window.removeEventListener("scroll", rememberFooterGap)
       motionPreference.removeEventListener("change", keepFooterInView)
+      orientation.removeEventListener("change", keepFooterInView)
       document.removeEventListener("visibilitychange", update)
       observer.disconnect()
     }
