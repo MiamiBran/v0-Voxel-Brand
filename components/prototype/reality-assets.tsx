@@ -251,11 +251,48 @@ function LinkedDetail({ id, systems, field }: { id: string; systems: boolean; fi
   </div>
 }
 
+function WorkProofPreview({ id, reality }: { id: string; reality: "plan" | "field" | "systems" }) {
+  const handoff = id === "WTH-01"
+  const description = handoff ? "Floor access begins after the hood final inspection." : "Local test: one of three approvals leaves the expense pending. Two of three settles it."
+
+  return (
+    <figure className="reality-proof-plate work-proof-preview" data-proof-render={reality} data-plate={id} aria-label={description}>
+      <svg viewBox="0 0 420 154" aria-hidden="true">
+        <path d={cross(10, 10, 3) + cross(410, 10, 3) + cross(10, 144, 3) + cross(410, 144, 3)} fill="none" stroke="currentColor" opacity=".45" />
+        {handoff ? (
+          <>
+            <text x="29" y="24" className="proof-heading">Kitchen section · Floor release</text>
+            <ProofDetail id={id} reality={reality} />
+            <path d="M29 108H217m0-9v18" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M217 108h171m-6 -4 6 4-6 4" fill="none" stroke="var(--reality-accent)" strokeWidth="2" />
+            <circle cx="217" cy="108" r="3" fill="var(--card)" stroke="currentColor" />
+            <text x="29" y="132" className="proof-node">Overhead</text>
+            <text x="217" y="132" textAnchor="middle" className="proof-node">Hood final</text>
+            <text x="388" y="132" textAnchor="end" className="proof-node">Floor access</text>
+          </>
+        ) : (
+          <>
+            <text x="29" y="24" className="proof-heading">Shared expense · Local test</text>
+            <path d="M29 43h136m89 0h137M29 117h136m89 0h137" fill="none" stroke="currentColor" opacity=".38" />
+            <path d="M176 76h67m-7-4 7 4-7 4" fill="none" stroke="var(--reality-accent)" strokeWidth="2" />
+            <text x="29" y="86" className="work-proof-preview__value">1 of 3</text>
+            <text x="254" y="86" className="work-proof-preview__value">2 of 3</text>
+            <text x="29" y="107" className="proof-node">Pending</text>
+            <text x="254" y="107" className="proof-node">Settled</text>
+          </>
+        )}
+      </svg>
+    </figure>
+  )
+}
+
 function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boolean; caption?: string }) {
   const [inset, setInset] = useState(false)
   const { reality } = useReality()
   const plate = plates[id]
   if (!plate) return null
+  const hasDetail = id === "WTH-01" || id === "TRUE-02"
+  if (hasDetail && preview) return <WorkProofPreview id={id} reality={reality} />
   const systems = reality === "systems",
     field = reality === "field"
   const pts = plate.nodes.map((_, i) => {
@@ -263,7 +300,6 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
     return { x: column === 0 ? 29 : 231, y: 114 + (plate.nodes.length <= 3 ? i : Math.floor(i / 2)) * 38 }
   })
   const h = pts[pts.length - 1].y + 34
-  const hasDetail = id === "WTH-01" || id === "TRUE-02"
   const issue = id === "WTH-01" ? 2 : id === "TRUE-02" ? 3 : 0
   return (
     <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={caption ? caption + " · " + plate.name : plate.name}>

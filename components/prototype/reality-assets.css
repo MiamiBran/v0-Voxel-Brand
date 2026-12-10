@@ -138,6 +138,11 @@
   font-size: 8px;
   fill: var(--reality-muted);
 }
+.work-proof-preview .work-proof-preview__value {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+}
 .reality-proof-plate[data-proof-render="systems"] {
   color: var(--reality-accent);
 }
