@@ -251,7 +251,7 @@ function LinkedDetail({ id, systems, field }: { id: string; systems: boolean; fi
   </div>
 }
 
-function ProofPlateDrawing({ id, preview }: { id: string; preview?: boolean }) {
+function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boolean; caption?: string }) {
   const [inset, setInset] = useState(false)
   const { reality } = useReality()
   const plate = plates[id]
@@ -266,9 +266,9 @@ function ProofPlateDrawing({ id, preview }: { id: string; preview?: boolean }) {
   const hasDetail = id === "WTH-01" || id === "TRUE-02"
   const issue = id === "WTH-01" ? 2 : id === "TRUE-02" ? 3 : 0
   return (
-    <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={plate.name}>
+    <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={caption ? caption + " · " + plate.name : plate.name}>
       {!preview && <figcaption>
-        <b>{id}</b>
+        <b>{caption ?? id}</b>
         <span>{field ? "FIELD MARKUP" : systems ? "DEPENDENCY VIEW" : "DRAWING REGISTER"}</span>
       </figcaption>}
       {hasDetail && !preview && <div className="proof-view-picker" role="group" aria-label={plate.name + " drawings"}>
@@ -343,6 +343,6 @@ function ProofPlateDrawing({ id, preview }: { id: string; preview?: boolean }) {
 }
 
 
-export function RealityProofPlate({ id, preview }: { id: string; preview?: boolean }) {
-  return <ProofPlateDrawing key={id} id={id} preview={preview} />
+export function RealityProofPlate({ id, preview, caption }: { id: string; preview?: boolean; caption?: string }) {
+  return <ProofPlateDrawing key={id} id={id} preview={preview} caption={caption} />
 }

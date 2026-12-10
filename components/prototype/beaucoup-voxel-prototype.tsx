@@ -115,6 +115,26 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
     }
   }
   const compare = comparing && Boolean(project)
+  const comparisonProject = compare ? projects.find(item => item.id !== inspected) : undefined
+
+  function toggleComparison(event: MouseEvent<HTMLButtonElement>) {
+    const button = event.currentTarget
+    button.focus({ preventScroll: true })
+    setComparing(!compare)
+    if (compare) return
+    requestAnimationFrame(() => {
+      const pane = button.closest<HTMLElement>(".project-sheet__content")
+      const drawing = button.parentElement?.querySelector("figure")
+      if (!pane || !drawing) return
+      const bounds = drawing.getBoundingClientRect()
+      const opening = Math.min(bounds.height, pane.clientHeight * .45)
+      const shift = bounds.top + opening + 12 - pane.getBoundingClientRect().bottom
+      if (shift > 0) {
+        pane.scrollBy({ top: shift, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
+      }
+    })
+  }
+
   return (<>
     <SheetPosition />
     <main ref={page} className="sheet-page">
@@ -199,17 +219,17 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
     </main>
     <DitheredVoxelFooter movedCount={movedCount} onResetGrid={reset} onNavigate={goTo} onHoverTag={() => {}} />
     <ProjectSheet open={Boolean(inspected)} caseRecord={Boolean(project)} title={compare ? "Two ways to release work" : project?.title ?? lab?.title ?? "Proof plate"}
-      eyebrow={compare ? "Compare / Win the Handoff + Truemate" : (inspected ?? "") + " / " + (project?.classification ?? lab?.classification ?? "")}
+      eyebrow={compare ? "Case comparison" : (inspected ?? "") + " / " + (project?.classification ?? lab?.classification ?? "")}
       onClose={closeRecord} onOpenIndex={onOpenIndex} reality={reality} onCycleReality={cycleReality}
       focusTarget={evidenceStep >= 0 ? "record-" + evidenceSteps[evidenceStep] : undefined}>
       {inspected && <>
         {compare && <p className="compare-intro">What releases the next step? In the kitchen, the overhead inspection chain clears floor access. In Truemate, a majority approval releases a shared expense.</p>}
         {project && !compare && <p className="case-lead">{project.id === "WTH-01" ? "Floor access depends on completing the overhead inspection sequence." : "A large shared expense stays pending until a majority approves."}</p>}
-        <RealityProofPlate id={inspected} />
+        <RealityProofPlate id={inspected} caption={compare ? project?.title : undefined} />
         {project && <div className="plate-compare">
           <button className="inline-action" type="button" aria-expanded={compare} aria-controls="other-proof"
-            onClick={() => setComparing(!compare)}>{compare ? "Close comparison" : "Compare both cases"} <span aria-hidden="true">{compare ? "−" : "+"}</span></button>
-          <div id="other-proof">{compare && <RealityProofPlate id={projects.find(item => item.id !== inspected)!.id} />}</div>
+            onClick={toggleComparison}>{compare ? "Close comparison" : "Compare both cases"} <span aria-hidden="true">{compare ? "−" : "+"}</span></button>
+          <div id="other-proof">{comparisonProject && <RealityProofPlate id={comparisonProject.id} caption={comparisonProject.title} />}</div>
         </div>}
         {project?.id === "WTH-01" && <FieldRecord step={evidenceStep} />}
         {project?.id === "TRUE-02" && <ExpenseRecord />}
