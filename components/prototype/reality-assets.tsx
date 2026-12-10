@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useState, type CSSProperties } from "react"
+import { readProofView, updateProofView } from "./proof-address"
 import { useReality } from "./reality-provider"
 import "./reality-assets.css"
 
@@ -314,7 +315,7 @@ function OverheadSequence({ field }: { field: boolean }) {
 }
 
 function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boolean; caption?: string }) {
-  const [inset, setInset] = useState(false)
+  const [inset, setInset] = useState(() => !preview && Boolean(readProofView().alternatePlates?.[id]))
   const { reality } = useReality()
   const plate = plates[id]
   if (!plate) return null
@@ -328,6 +329,10 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
   })
   const h = pts[pts.length - 1].y + 34
   const issue = id === "TRUE-02" ? 3 : 0
+  function choosePlate(alternate: boolean) {
+    updateProofView({ alternatePlates: { ...readProofView().alternatePlates, [id]: alternate } })
+    setInset(alternate)
+  }
   return (
     <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={caption ? caption + " · " + plate.name : plate.name}>
       {!preview && <figcaption>
@@ -335,8 +340,8 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
         <span>{field ? "FIELD MARKUP" : systems ? "DEPENDENCY VIEW" : "DRAWING REGISTER"}</span>
       </figcaption>}
       {hasDetail && !preview && <div className="proof-view-picker" role="group" aria-label={plate.name + " drawings"}>
-        <button type="button" aria-pressed={!inset} onClick={() => setInset(false)}>{id === "WTH-01" ? "Overhead sequence" : "Contract map"}</button>
-        <button type="button" aria-pressed={inset} onClick={() => setInset(true)}>{id === "WTH-01" ? "Dust exclusion" : "Expense approval"}</button>
+        <button type="button" aria-pressed={!inset} onClick={() => choosePlate(false)}>{id === "WTH-01" ? "Overhead sequence" : "Contract map"}</button>
+        <button type="button" aria-pressed={inset} onClick={() => choosePlate(true)}>{id === "WTH-01" ? "Dust exclusion" : "Expense approval"}</button>
       </div>}
       {hasDetail && inset ? <LinkedDetail id={id} systems={systems} field={field} /> : systems ? (
         <StateDiagram id={id} name={plate.name} nodes={plate.nodes} />

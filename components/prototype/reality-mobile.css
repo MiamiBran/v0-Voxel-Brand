@@ -5,6 +5,11 @@ html:has(.project-sheet[open], .sheet-directory[open]) {
   scrollbar-gutter: stable;
 }
 
+/* Back restores the underlying Work position without scrolling it under the case. */
+html:has(.project-sheet[open]) {
+  scroll-behavior: auto;
+}
+
 /* Keep the viewport as the sticky bar's scroll container when a modal
    restores document scrolling. A body with overflow-x: hidden also
    computes overflow-y: auto, which traps the bar in WebKit. */

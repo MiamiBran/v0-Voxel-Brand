@@ -8,7 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react"
-import { labStudyOpener, type ProofReturn } from "./proof-address"
+import { labStudyOpener, readProofView, updateProofView, type ProofReturn } from "./proof-address"
 import "./reality-mobile.css"
 import type { RealitySwitchHandler } from "./reality-provider"
 
@@ -45,7 +45,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     const { scrollX, scrollY } = window
     dialog.showModal()
     const content = dialog.querySelector(".project-sheet__content")
-    if (content) content.scrollTop = 0
+    if (content) content.scrollTop = readProofView().scrollTop ?? 0
 
     return () => {
       dialog.close()
@@ -92,7 +92,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
   }, [open])
 
   useLayoutEffect(() => {
-    if (!open || !focusTarget) return
+    if (!open || !focusTarget || readProofView().scrollTop !== undefined) return
     const target = document.getElementById(focusTarget)
     const content = dialogRef.current?.querySelector<HTMLElement>(".project-sheet__content")
     if (target && content?.contains(target)) {
@@ -188,7 +188,12 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
       </header>
       <nav className="proof-tools" aria-label="Drawing tools">
         <button type="button" onClick={onCycleReality}>Change reality · {reality === "systems" ? "System" : reality}</button>
-        <button type="button" aria-haspopup="dialog" onClick={e => {e.currentTarget.focus({preventScroll:true}); onOpenIndex()}}>Drawing index ↗</button>
+        <button type="button" aria-haspopup="dialog" onClick={event => {
+          const content = dialogRef.current?.querySelector(".project-sheet__content")
+          if (content) updateProofView({ scrollTop: content.scrollTop })
+          event.currentTarget.focus({ preventScroll: true })
+          onOpenIndex()
+        }}>Drawing index ↗</button>
       </nav>
       <div
         className="project-sheet__content"

@@ -35,6 +35,16 @@ export function useProofAddress() {
 }
 
 export type ProofReturn = { key: string; opener: string; x: number; y: number; width: number }
+type ProofView = { alternatePlates?: Record<string, boolean>; scrollTop?: number }
+
+export function readProofView(): ProofView {
+  return typeof window === "undefined" ? {} : window.history.state?.sheetView ?? {}
+}
+
+export function updateProofView(view: ProofView) {
+  if (!window.location.hash.startsWith("#record/")) return
+  window.history.replaceState({ ...window.history.state, sheetView: { ...readProofView(), ...view } }, "")
+}
 
 export function moveToAddress(hash: string, opener?: string, replace = false) {
   if (window.location.hash === hash) return
@@ -45,7 +55,7 @@ export function moveToAddress(hash: string, opener?: string, replace = false) {
     window.history.replaceState({ ...previous, sheetEntry: key }, "")
     origin = { key, opener, x: window.scrollX, y: window.scrollY, width: window.innerWidth }
   }
-  const state = { ...previous, sheetEntry: null, sheetReturn: origin, sheetRecordOpened: Boolean(opener), sheetOrigin: opener ? window.location.hash : null }
+  const state = { ...previous, sheetEntry: null, sheetReturn: origin, sheetView: null, sheetRecordOpened: Boolean(opener), sheetOrigin: opener ? window.location.hash : null }
   if (replace) window.history.replaceState(state, "", hash)
   else window.history.pushState(state, "", hash)
   window.dispatchEvent(new Event("sheet-address"))
