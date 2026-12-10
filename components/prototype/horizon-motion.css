@@ -264,6 +264,23 @@
   }
 }
 
+@media (max-width: 767px) and (max-height: 480px) and (orientation: landscape) {
+  .reality-footer[data-footer-render="field"] {
+    --field-inspection-width: clamp(237px, 44%, 300px);
+  }
+  .reality-footer[data-footer-render="field"] .footer-horizon {
+    /* Reserve space for the masthead, docket, and fixed sheet progress. */
+    height: max(176px, calc(100svh - 140px));
+  }
+  .reality-footer[data-footer-render="field"] .footer-delivery {
+    width: calc(100% - var(--field-inspection-width) - 20px);
+    height: 100%;
+  }
+  .reality-footer[data-footer-render="field"] .footer-inspection {
+    width: var(--field-inspection-width);
+  }
+}
+
 @media (max-width: 300px) {
   .reality-footer .footer-docket {
     display: grid;
