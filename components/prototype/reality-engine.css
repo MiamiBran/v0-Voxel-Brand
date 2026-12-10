@@ -387,11 +387,19 @@ html[data-reality-transition='native']::view-transition-new(reality-registration
   to { transform: translateX(calc(100vw + 34px)); }
 }
 html[data-reality-transition='toolbar-shutter'] .reality-bar { z-index: 86; }
-html:is([data-reality-transition='shutter'], [data-reality-transition='toolbar-shutter']) .reality-wipe__shutter {
+html[data-reality-transition='drawing-shutter'] .project-sheet > :is(.project-sheet__head, .proof-tools) {
+  position: relative; z-index: 86; background: var(--card);
+}
+html[data-reality-transition='drawing-shutter'] .sheet-directory :is(.sheet-directory__header, .sheet-directory__foot) {
+  position: relative; z-index: 86; background: var(--index-ground);
+}
+html:is([data-reality-transition='shutter'], [data-reality-transition='toolbar-shutter'], [data-reality-transition='drawing-shutter']) .reality-wipe__shutter {
   display: block; position: absolute; inset: 0; background: currentColor;
   animation: reality-overprint 330ms cubic-bezier(.5,.03,.42,1) both;
 }
-html:is([data-reality-transition='shutter'], [data-reality-transition='toolbar-shutter']) .reality-wipe__edge {
+html[data-reality-transition='drawing-shutter'] .project-sheet .reality-wipe__shutter { background: var(--card); }
+html[data-reality-transition='drawing-shutter'] .sheet-directory .reality-wipe__shutter { background: var(--index-ground); }
+html:is([data-reality-transition='shutter'], [data-reality-transition='toolbar-shutter'], [data-reality-transition='drawing-shutter']) .reality-wipe__edge {
   animation: reality-datum-pass 165ms cubic-bezier(.5,.03,.42,1) 2 both;
 }
 @keyframes reality-overprint {

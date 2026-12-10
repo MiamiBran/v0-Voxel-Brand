@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react"
-import { flushSync, preload } from "react-dom"
+import { createPortal, flushSync, preload } from "react-dom"
 import "./reality-engine.css"
 
 export type Reality = "plan" | "field" | "systems"
@@ -262,6 +262,7 @@ function registerReadingLine(sheet: HTMLElement, anchor: HTMLElement, documentTo
 }
 
 type NativeTransition = { ready: Promise<void>; finished: Promise<void>; skipTransition: () => void }
+type Wipe = { ink: string; dialog?: HTMLDialogElement }
 
 export function RealityProvider({ children, onOpenIndex }: { children: ReactNode; onOpenIndex?: () => void }) {
   // Load both display faces with the initial sheet. The first change of reality
@@ -269,7 +270,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
   preload("/fonts/reality/instrument-serif-latin-400-normal.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous" })
   preload("/fonts/reality/space-grotesk-latin-600-normal.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous" })
   const [reality, setReality] = useState<Reality>("plan")
-  const [outgoingInk, setOutgoingInk] = useState<string | null>(null)
+  const [wipe, setWipe] = useState<Wipe | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
   const pending = useRef(0)
@@ -399,7 +400,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
         wipeScrollY.current = null
         delete document.documentElement.dataset.realityTransition
         if (!sheet.current) return
-        setOutgoingInk(null)
+        setWipe(null)
         busy.current = false
         if (pending.current) timer.current = window.setTimeout(advance, 0)
       }
@@ -411,21 +412,24 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
       }
       // Capture the viewport at its current scroll position. The browser composites
       // the old and new surfaces, including the tower and any live canvas drawing.
-      // WebKit can paint the scrolled page over its toolbar snapshot on phones.
-      const keepToolbarLive = window.scrollY > 0 && navigator.vendor === "Apple Computer, Inc." &&
-        window.matchMedia("(max-width: 767px) and (pointer: coarse)").matches &&
-        switchButton.current?.closest(".reality-bar")
-      if (typeof document.startViewTransition === "function" && !keepToolbarLive) {
+      // A scrolled WebKit phone can reuse the wrong pixels for a captured drawing.
+      const needsLiveWipe = window.scrollY > 0 && navigator.vendor === "Apple Computer, Inc." &&
+        window.matchMedia("(max-width: 767px) and (pointer: coarse)").matches
+      const keepToolbarLive = needsLiveWipe && switchButton.current?.closest(".reality-bar")
+      const dialog = needsLiveWipe
+        ? switchButton.current?.closest<HTMLDialogElement>(".project-sheet[open], .sheet-directory[open]") ?? undefined
+        : undefined
+      if (typeof document.startViewTransition === "function" && !keepToolbarLive && !dialog) {
         document.documentElement.dataset.realityTransition = "native"
-        flushSync(() => setOutgoingInk(ink))
+        flushSync(() => setWipe({ ink }))
         const transition = document.startViewTransition(apply)
         native.current = transition
         transition.ready.catch(() => {})
         transition.finished.then(finish, finish)
       } else {
         // Change the sheet while the existing ink shutter covers its drawings.
-        document.documentElement.dataset.realityTransition = keepToolbarLive ? "toolbar-shutter" : "shutter"
-        flushSync(() => setOutgoingInk(ink))
+        document.documentElement.dataset.realityTransition = dialog ? "drawing-shutter" : keepToolbarLive ? "toolbar-shutter" : "shutter"
+        flushSync(() => setWipe({ ink, dialog }))
         timer.current = window.setTimeout(() => {
           apply()
           timer.current = window.setTimeout(finish, WIPE_MS / 2)
@@ -444,14 +448,15 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
   }, [])
 
   const context = useMemo(() => ({ reality, cycleReality }), [reality, cycleReality])
+  const inkWipe = wipe && <InkWipe ink={wipe.ink} />
   return (
     <RealityContext.Provider value={context}>
       <div id="reality-sheet" ref={sheet} tabIndex={-1} className="reality-sheet" data-reality={reality}
-        data-switching={outgoingInk !== null} style={{ "--wipe-ms": `${WIPE_MS}ms` } as CSSProperties}>
+        data-switching={wipe !== null} style={{ "--wipe-ms": `${WIPE_MS}ms` } as CSSProperties}>
         <DraftingSurface reality={reality} />
-        <RealityBar switching={outgoingInk !== null} onOpenIndex={onOpenIndex} />
+        <RealityBar switching={wipe !== null} onOpenIndex={onOpenIndex} />
         {children}
-        {outgoingInk !== null && <InkWipe ink={outgoingInk} />}
+        {wipe?.dialog ? createPortal(inkWipe, wipe.dialog) : inkWipe}
       </div>
     </RealityContext.Provider>
   )
