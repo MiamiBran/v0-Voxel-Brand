@@ -333,6 +333,8 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
   if (!plate) return null
   const hasDetail = id === "WTH-01" || id === "TRUE-02"
   if (hasDetail && preview) return <WorkProofPreview id={id} reality={reality} />
+  const alternateLabel = id === "TRUE-02" ? "Expense approval" : "Dust exclusion"
+  const drawingName = hasDetail && inset ? alternateLabel : plate.name
   const systems = reality === "systems",
     field = reality === "field"
   const pts = plate.nodes.map((_, i) => {
@@ -346,14 +348,14 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
     setInset(alternate)
   }
   return (
-    <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={caption ? caption + " · " + plate.name : plate.name}>
+    <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={caption ? caption + " · " + drawingName : drawingName}>
       {!preview && <figcaption>
         <b>{caption ?? id}</b>
         <span>{field ? "FIELD MARKUP" : systems ? "DEPENDENCY VIEW" : "DRAWING REGISTER"}</span>
       </figcaption>}
       {hasDetail && !preview && <div className="proof-view-picker" role="group" aria-label={plate.name + " drawings"}>
         <button type="button" aria-pressed={!inset} onClick={() => choosePlate(false)}>{id === "WTH-01" ? "Overhead sequence" : "Contract map"}</button>
-        <button type="button" aria-pressed={inset} onClick={() => choosePlate(true)}>{id === "WTH-01" ? "Dust exclusion" : "Expense approval"}</button>
+        <button type="button" aria-pressed={inset} onClick={() => choosePlate(true)}>{alternateLabel}</button>
       </div>}
       {hasDetail && inset ? <LinkedDetail id={id} systems={systems} field={field} /> : systems ? (
         <StateDiagram id={id} name={plate.name} nodes={plate.nodes} />
