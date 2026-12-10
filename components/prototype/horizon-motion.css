@@ -53,6 +53,11 @@
   letter-spacing: .13em;
 }
 .reality-footer .erection-dim text { font-size: 9px; letter-spacing: 0; }
+.reality-footer .erection-trolley { transform: translateX(86px); }
+.reality-footer .erection-cable { transform: scaleY(.84); transform-origin: 0 0; }
+.reality-footer .erection-hook { transform: translateY(58px); }
+.reality-footer .erection-pick { transform: translateY(105px); }
+.reality-footer .erection-slings { opacity: 0; }
 .reality-footer .section-force {
   color: var(--horizon-node);
 }
@@ -110,7 +115,7 @@
     animation: hoist-travel 4.8s cubic-bezier(.42,0,.3,1) both;
     animation-play-state: var(--horizon-play);
   }
-  .reality-footer .erection-cable { animation-name: hoist-rope; transform-origin: 0 0; }
+  .reality-footer .erection-cable { animation-name: hoist-rope; }
   .reality-footer .erection-hook { animation-name: hoist-hook; }
   .reality-footer .erection-pick { animation-name: hoist-package; }
   .reality-footer .erection-slings { animation-name: hoist-release; }
@@ -133,6 +138,10 @@
   .reality-footer .section-footing { animation-delay: 2.9s; }
   .reality-footer :is(.inspector-pen-stroke, .inspector-circle-stroke) {
     animation-play-state: var(--horizon-play);
+  }
+  /* Keep the seated beam through a live motion preference change. */
+  .reality-footer .footer-horizon[data-plan-settled] .construction-elevation * {
+    animation: none;
   }
 }
 @keyframes horizon-ink {
@@ -178,12 +187,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .reality-footer .horizon-replay,
-  .reality-footer .load-packet,
-  .reality-footer .erection-slings { display: none; }
-  .reality-footer .erection-trolley { transform: translateX(86px); }
-  .reality-footer .erection-cable { transform: scaleY(.84); transform-origin: 0 0; }
-  .reality-footer .erection-hook { transform: translateY(58px); }
-  .reality-footer .erection-pick { transform: translateY(105px); }
+  .reality-footer .load-packet { display: none; }
 }
 @media (max-width: 767px) {
   .reality-footer .footer-name p { font-size: clamp(51px, 11.5vw, 78px); }

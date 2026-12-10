@@ -218,12 +218,14 @@ interface HorizonSceneProps {
 
 function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverTag }: HorizonSceneProps) {
   const field = reality === "field"
+  const plan = reality === "plan"
   const horizonRef = useRef<HTMLDivElement>(null)
   const motionCueRef = useRef<HTMLSpanElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dateRef = useRef<HTMLTimeElement>(null)
   const [visible, setVisible] = useState(false)
   const [seated, setSeated] = useState(false)
+  const [planSettled, setPlanSettled] = useState(false)
   const [entry, setEntry] = useState(0)
   const fieldTime = useRef(0)
   const fieldActive = useRef(false)
@@ -260,11 +262,13 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       footerGap = inView ? Math.max(0, page.scrollHeight - page.clientHeight - window.scrollY) : null
     }
     const update = () => {
-      const playing = inView && (started || cueInView || motionPreference.matches) && !document.hidden
+      const prefersReducedMotion = motionPreference.matches
+      const playing = inView && (started || cueInView || prefersReducedMotion) && !document.hidden
       if (playing && !started) {
         started = true
         if (!field) setEntry(sequence => sequence + 1)
       }
+      if (plan && playing && prefersReducedMotion) setPlanSettled(true)
       fieldActive.current = playing
       setVisible(playing)
     }
@@ -287,6 +291,7 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
           inView = false
           // FIELD resumes an existing delivery. PLAN and SYSTEM replay on re-entry.
           if (!field) started = false
+          if (plan) setPlanSettled(false)
         }
       }
       update()
@@ -306,7 +311,7 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       document.removeEventListener("visibilitychange", update)
       observer.disconnect()
     }
-  }, [field])
+  }, [field, plan])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -1076,7 +1081,8 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
   }, [field, visible])
 
   return (
-      <div ref={horizonRef} className="footer-horizon" data-visible={visible} data-delivered={field && seated}>
+      <div ref={horizonRef} className="footer-horizon" data-visible={visible} data-delivered={field && seated}
+        data-plan-settled={planSettled || undefined}>
         {reality !== "systems" && <span ref={motionCueRef} className="horizon-motion-cue" aria-hidden="true" />}
         <ConstructionElevation key={entry} systems={reality === "systems"} erection={reality === "plan"}/>
         {field && <>
