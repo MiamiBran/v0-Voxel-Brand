@@ -102,6 +102,51 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     }
   }, [open, focusTarget])
 
+  useLayoutEffect(() => {
+    if (!open || !caseRecord) return
+    const content = dialogRef.current?.querySelector<HTMLElement>(".project-sheet__content")
+    if (!content) return
+    const isLandscape = () => window.innerWidth > window.innerHeight
+    let landscape = isLandscape()
+    let readingLine: HTMLElement | null = null
+
+    const rememberReadingLine = () => {
+      if (landscape !== isLandscape()) return
+      readingLine = null
+      if (content.scrollTop <= 0) return
+      const viewport = content.getBoundingClientRect()
+      const center = (viewport.top + viewport.bottom) / 2
+      let nearest = Infinity
+      for (const item of content.querySelectorAll<HTMLElement>("h3, h4, li, summary, figcaption, dt, tr, p")) {
+        const bounds = item.getBoundingClientRect()
+        if (!bounds.height || bounds.top >= viewport.bottom || bounds.bottom <= viewport.top) continue
+        const distance = Math.abs((bounds.top + bounds.bottom) / 2 - center)
+        if (distance < nearest) {
+          nearest = distance
+          readingLine = item
+        }
+      }
+    }
+
+    const restoreReadingLine = () => {
+      if (landscape === isLandscape()) return
+      landscape = isLandscape()
+      if (!readingLine?.isConnected) return
+      // A shorter drawer can cut off the line even when its scroll offset survives.
+      const line = readingLine.getBoundingClientRect()
+      const viewport = content.getBoundingClientRect()
+      content.scrollTop += (line.top + line.bottom - viewport.top - viewport.bottom) / 2
+    }
+
+    rememberReadingLine()
+    content.addEventListener("scroll", rememberReadingLine, { passive: true })
+    window.addEventListener("resize", restoreReadingLine)
+    return () => {
+      content.removeEventListener("scroll", rememberReadingLine)
+      window.removeEventListener("resize", restoreReadingLine)
+    }
+  }, [open, caseRecord])
+
   function saveReadingPosition() {
     const content = dialogRef.current?.querySelector(".project-sheet__content")
     if (content) updateProofView({ scrollTop: content.scrollTop })
