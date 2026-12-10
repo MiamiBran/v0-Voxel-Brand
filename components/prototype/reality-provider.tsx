@@ -274,6 +274,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
   const busy = useRef(false)
   const pending = useRef(0)
   const timer = useRef(0)
+  const footerRegistration = useRef(0)
   const native = useRef<NativeTransition | null>(null)
   const switchButton = useRef<HTMLButtonElement | null>(null)
 
@@ -342,6 +343,8 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
     function advance() {
       const root = sheet.current
       if (!root || !pending.current || busy.current) return
+      const registration = ++footerRegistration.current
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       pending.current -= 1
       busy.current = true
       const ink = getComputedStyle(root).getPropertyValue("--reality-ink").trim()
@@ -367,6 +370,19 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
         }
         current.style.setProperty("--reality-extent", (address + document.documentElement.clientHeight) + "px")
         window.scrollTo({ left: x, top: address, behavior: "instant" })
+        // Without the native wipe, WebKit can lay out the incoming face after
+        // this measurement. Keep the end of the sheet visible once it settles.
+        if (atBottom && reduced && anchor && documentTop !== undefined) {
+          const registeredY = window.scrollY
+          void document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (registration !== footerRegistration.current || Math.abs(window.scrollY - registeredY) > 2) return
+            current.style.removeProperty("--reality-extent")
+            registerReadingLine(current, anchor, documentTop)
+            const page = document.documentElement
+            const bottom = page.scrollHeight - page.clientHeight
+            if (Math.abs(window.scrollY - bottom) > 1) window.scrollTo({ left: x, top: bottom, behavior: "instant" })
+          })))
+        }
       }
       function finish() {
         native.current = null
@@ -377,7 +393,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
         if (pending.current) timer.current = window.setTimeout(advance, 0)
       }
 
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (reduced) {
         apply()
         finish()
         return
@@ -405,6 +421,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
   }, [])
 
   useEffect(() => () => {
+    footerRegistration.current += 1
     pending.current = 0
     window.clearTimeout(timer.current)
     native.current?.skipTransition()
