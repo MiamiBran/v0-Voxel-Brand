@@ -218,6 +218,7 @@ interface HorizonSceneProps {
 function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverTag }: HorizonSceneProps) {
   const field = reality === "field"
   const horizonRef = useRef<HTMLDivElement>(null)
+  const motionCueRef = useRef<HTMLSpanElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dateRef = useRef<HTMLTimeElement>(null)
   const [visible, setVisible] = useState(false)
@@ -241,11 +242,14 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
   useEffect(() => {
     const horizon = horizonRef.current
     if (!horizon) return
+    const motionCue = motionCueRef.current
     const page = document.documentElement
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)")
     const orientation = window.matchMedia("(orientation: landscape)")
     const isLandscape = () => window.innerWidth > window.innerHeight
     let inView = false
+    let cueInView = !motionCue
+    let started = false
     let reduced = motionPreference.matches
     let landscape = isLandscape()
     let footerGap: number | null = null
@@ -254,28 +258,41 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       if (motionPreference.matches !== reduced || isLandscape() !== landscape) return
       footerGap = inView ? Math.max(0, page.scrollHeight - page.clientHeight - window.scrollY) : null
     }
+    const update = () => {
+      const playing = inView && (started || cueInView || motionPreference.matches) && !document.hidden
+      if (playing && !started) {
+        started = true
+        if (!field) setEntry(sequence => sequence + 1)
+      }
+      fieldActive.current = playing
+      setVisible(playing)
+    }
     const keepFooterInView = () => {
       reduced = motionPreference.matches
       landscape = isLandscape()
-      if (footerGap === null) return
-      const top = Math.max(0, page.scrollHeight - page.clientHeight - footerGap)
-      if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: "instant" })
-    }
-    const update = () => {
-      fieldActive.current = inView && !document.hidden
-      setVisible(fieldActive.current)
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio >= 0.24 && !inView) {
-        inView = true
-        if (!field) setEntry(sequence => sequence + 1)
+      if (footerGap !== null) {
+        const top = Math.max(0, page.scrollHeight - page.clientHeight - footerGap)
+        if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: "instant" })
       }
-      // Leaving the viewport pauses the delivery. The replay control starts a new scene.
-      if (!entry.isIntersecting) inView = false
+      update()
+    }
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target === motionCue) {
+          cueInView = entry.isIntersecting
+        } else if (entry.intersectionRatio >= 0.24) {
+          inView = true
+        } else if (!entry.isIntersecting) {
+          inView = false
+          // FIELD resumes an existing delivery. PLAN and SYSTEM replay on re-entry.
+          if (!field) started = false
+        }
+      }
       update()
       rememberFooterGap()
     }, { threshold: [0, 0.24] })
     observer.observe(horizon)
+    if (motionCue) observer.observe(motionCue)
     // The method and section layout above the footer can resize after either change.
     window.addEventListener("scroll", rememberFooterGap, { passive: true })
     motionPreference.addEventListener("change", keepFooterInView)
@@ -1059,6 +1076,7 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
 
   return (
       <div ref={horizonRef} className="footer-horizon" data-visible={visible} data-delivered={field && seated}>
+        {reality !== "systems" && <span ref={motionCueRef} className="horizon-motion-cue" aria-hidden="true" />}
         <ConstructionElevation key={entry} systems={reality === "systems"} erection={reality === "plan"}/>
         {field && <>
           <canvas ref={canvasRef} data-horizon="telehandler" className="footer-delivery" aria-label="Dithered telehandler delivering a bundle to the staging bay"

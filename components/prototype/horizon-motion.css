@@ -28,6 +28,15 @@
 .reality-footer .footer-horizon[data-visible="true"] {
   --horizon-play: running;
 }
+.horizon-motion-cue {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: 8%;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+[data-footer-render="plan"] .horizon-motion-cue { inset-block-end: 27%; }
 .reality-footer .footer-docket > span {
   text-transform: uppercase;
   letter-spacing: .09em;
