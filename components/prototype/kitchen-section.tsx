@@ -10,6 +10,17 @@ const captions = {
   systems: ["Overhead completion is the release condition for floor access.", "Air balance and concrete polishing are mutually exclusive in the same week."],
 }
 
+export function revealKitchenDrawing(section: Element | null | undefined, fitWholeDrawing = false) {
+  if (!section) return false
+  const topLimit = (document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0) + 5
+  const bottomLimit = window.innerHeight - 8
+  const { top, bottom, height } = section.getBoundingClientRect()
+  if (fitWholeDrawing ? height > bottomLimit - topLimit : top < 0 || top >= topLimit) return false
+  const shift = top < topLimit ? top - topLimit : Math.max(0, bottom - bottomLimit)
+  if (shift) window.scrollBy({ top: shift, behavior: "instant" })
+  return true
+}
+
 function KitchenDrawing({ dust }: { dust: boolean }) {
   const { reality } = useReality()
   const hatch = useId().replace(/:/g, "")

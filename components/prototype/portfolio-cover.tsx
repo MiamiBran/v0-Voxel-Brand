@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { KitchenSection } from "./kitchen-section"
+import { KitchenSection, revealKitchenDrawing } from "./kitchen-section"
 import { followSheetLink } from "./proof-address"
 import { TowerIndex } from "./tower-index"
 import "./kitchen-detail.css"
@@ -32,6 +32,26 @@ export function PortfolioCover({onNavigate, onInspect}: {
     })
     return () => cancelAnimationFrame(frame)
   }, [])
+  useEffect(() => {
+    if (!section) return
+    let width = window.innerWidth
+    let frame = 0
+    const preserveHeading = () => {
+      if (width === window.innerWidth) return
+      width = window.innerWidth
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        if (!document.querySelector("dialog[open]")) {
+          revealKitchenDrawing(stage.current?.querySelector(".kitchen-section"))
+        }
+      })
+    }
+    window.addEventListener("resize", preserveHeading)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener("resize", preserveHeading)
+    }
+  }, [section])
   const openKitchen = useCallback((trigger: HTMLElement | null) => {
     opener.current = trigger
     setPreview(null)

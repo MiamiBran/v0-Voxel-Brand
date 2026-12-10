@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react"
 import { labStudyOpener, readProofView, updateProofView, type ProofReturn } from "./proof-address"
+import { revealKitchenDrawing } from "./kitchen-section"
 import "./reality-mobile.css"
 import type { RealitySwitchHandler } from "./reality-provider"
 
@@ -63,6 +64,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
         if (target?.isConnected) target.focus({ preventScroll: true })
         window.scrollTo({ left: origin?.x ?? scrollX, top: origin?.y ?? scrollY, behavior: "instant" })
         if (!target?.isConnected) return
+        if (origin && origin.width !== window.innerWidth && revealKitchenDrawing(target.closest(".kitchen-section"), true)) return
         if (origin && ((origin.width < 768) !== window.matchMedia(mobileViewport).matches)) {
           target.scrollIntoView({ block: "center", behavior: "instant" })
           return
