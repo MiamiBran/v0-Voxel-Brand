@@ -1093,7 +1093,7 @@ export function DitheredVoxelFooter({ movedCount, onResetGrid, onNavigate, onHov
           <button type="button" onClick={()=>onNavigate("work")}>Selected work ↑</button>
           <button type="button" onClick={()=>onNavigate("lab")}>Lab &amp; about ↑</button>
           <a href={portfolioActions.substack.href} target="_blank" rel="noreferrer">Substack ↗</a>
-          <button type="button" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>Back to cover ↑</button>
+          <a href="#reality-sheet">Back to cover ↑</a>
           {movedCount>0 && <button type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}
         </nav>
       </div>

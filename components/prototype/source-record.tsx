@@ -16,7 +16,13 @@ export function FieldRecord({ step }: { step: number }) {
     <h3 className="sheet-mono source-label">Field record · public reconstruction</h3>
     {fieldRecords.map(([label, title, body], i) => <div key={label} className="field-source__entry" data-selected={step === i}>
       <span className="sheet-mono">{String(i + 1).padStart(2,"0")} / {label}</span>
-      <div><h4 id={"record-" + evidenceSteps[i]} tabIndex={-1}>{title}</h4><p>{body}</p></div>
+      <div><h4 id={"record-" + evidenceSteps[i]} tabIndex={-1}>{title}</h4><p>{body}</p>
+        {step === i && (i === 3 || i === 4) && <figure className="release-detail" data-condition={i === 3 ? "handoff" : "dust"}>
+          <figcaption>{i === 3 ? "Floor release at hood final" : "Separate work weeks · order illustrative"}</figcaption>
+          <div className="release-detail__row"><span>{i === 3 ? "Overhead work" : "Air balancing"}</span><i aria-hidden="true" /></div>
+          <div className="release-detail__row"><span>{i === 3 ? "Floor access" : "Concrete polishing"}</span><i aria-hidden="true" /></div>
+        </figure>}
+      </div>
     </div>)}
   </section>
 }

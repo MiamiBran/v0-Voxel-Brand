@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { KitchenSection } from "./kitchen-section"
 import { TowerIndex } from "./tower-index"
 import "./kitchen-detail.css"
@@ -14,16 +14,26 @@ const docket = [
 ]
 export function PortfolioCover({onNavigate, onInspect}: {
   onNavigate: (id: typeof destinations[number]) => void
-  onInspect: () => void
+  onInspect: (step: number) => void
 }) {
   const [preview, setPreview] = useState<number|null>(null)
-  const [section, setSection] = useState(false)
+  const [constraint, setConstraint] = useState<number | null>(null)
+  const section = constraint !== null
   const stage = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (window.history.state?.sheetReturn?.opener !== ".kitchen-section .inline-action") return
+    // A reloaded proof hydrates as a dialog. Restore its drawing underneath
+    // after the dialog has taken focus.
+    const frame = requestAnimationFrame(() => {
+      setConstraint(window.location.hash.endsWith("/revision") ? 1 : 0)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
   const openKitchen = useCallback((trigger: HTMLElement | null) => {
     opener.current = trigger
     setPreview(null)
-    setSection(true)
+    setConstraint(0)
     if(window.matchMedia("(max-width:767px)").matches) requestAnimationFrame(()=>stage.current?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"}))
   }, [])
   const select = useCallback((index:number) => {
@@ -31,7 +41,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
     else onNavigate(destinations[index])
   }, [openKitchen,onNavigate])
   const closeKitchen = () => {
-    setSection(false)
+    setConstraint(null)
     requestAnimationFrame(()=> (opener.current?.isConnected ? opener.current : stage.current?.querySelector<HTMLButtonElement>(".tower-keys button"))?.focus({preventScroll:true}))
   }
   return <section id="top" data-section="HERO" className="sheet-section portfolio-cover" data-cutaway={section}>
@@ -44,7 +54,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
     </div>
     <div id="cover-drawing" ref={stage} className="cover-stage">
       <div hidden={section}><TowerIndex onPreview={setPreview} onSelect={select}/></div>
-      {section && <KitchenSection onInspect={onInspect} onReturn={closeKitchen}/>}
+      {constraint !== null && <KitchenSection constraint={constraint} onSelect={setConstraint} onInspect={onInspect} onReturn={closeKitchen}/>}
     </div>
     <div className="cover-colophon sheet-mono">
       <span><i aria-hidden="true" className="register-cross"/>{section ? "Section A–A" : preview === null ? "Four floors / Drawing index" : "F"+(preview+1)+" / "+docket[preview]}</span>

@@ -3,6 +3,7 @@
 import {
   createContext,
   type CSSProperties,
+  type MouseEventHandler,
   type ReactNode,
   useCallback,
   useContext,
@@ -21,7 +22,8 @@ const NEXT: Record<Reality, Reality> = { plan: "field", field: "systems", system
 const LABEL: Record<Reality, string> = { plan: "PLAN", field: "FIELD", systems: "SYSTEM" }
 const WIPE_MS = 330
 
-const RealityContext = createContext<{ reality: Reality; cycleReality: () => void } | null>(null)
+export type RealitySwitchHandler = MouseEventHandler<HTMLButtonElement>
+const RealityContext = createContext<{ reality: Reality; cycleReality: RealitySwitchHandler } | null>(null)
 
 export function useReality() {
   const context = useContext(RealityContext)
@@ -273,6 +275,51 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
   const pending = useRef(0)
   const timer = useRef(0)
   const native = useRef<NativeTransition | null>(null)
+  const switchButton = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    // Native view transitions can route a repeat press to the document root.
+    // WebKit delivers the pointer pair without a click. Keep normal button
+    // activation for both engines when that press stays on its original switch.
+    let press: { id: number; x: number; y: number; button: HTMLButtonElement } | null = null
+    function contains(button: HTMLButtonElement, event: PointerEvent) {
+      const box = button.getBoundingClientRect()
+      return event.clientX >= box.left && event.clientX < box.right &&
+        event.clientY >= box.top && event.clientY < box.bottom
+    }
+    function down(event: PointerEvent) {
+      const button = switchButton.current
+      if (!native.current || event.target !== document.documentElement || !event.isPrimary ||
+          event.button !== 0 || !button?.isConnected || button.disabled || !contains(button, event)) return
+      if (document.querySelector("dialog:modal") && !button.closest("dialog:modal")) return
+      press = { id: event.pointerId, x: event.clientX, y: event.clientY, button }
+      document.documentElement.setPointerCapture(event.pointerId)
+    }
+    function move(event: PointerEvent) {
+      if (press && event.pointerId === press.id && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 8) {
+        press = null
+      }
+    }
+    function end(event: PointerEvent) {
+      if (!press || event.pointerId !== press.id) return
+      const { button, x, y } = press
+      press = null
+      if (event.type !== "pointerup" || !button.isConnected ||
+          Math.hypot(event.clientX - x, event.clientY - y) > 8 || !contains(button, event)) return
+      button.focus({ preventScroll: true })
+      button.click()
+    }
+    window.addEventListener("pointerdown", down)
+    window.addEventListener("pointermove", move, { passive: true })
+    window.addEventListener("pointerup", end)
+    window.addEventListener("pointercancel", end)
+    return () => {
+      window.removeEventListener("pointerdown", down)
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", end)
+      window.removeEventListener("pointercancel", end)
+    }
+  }, [])
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -288,7 +335,8 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
     }
   }, [reality])
 
-  const cycleReality = useCallback(() => {
+  const cycleReality = useCallback<RealitySwitchHandler>(event => {
+    switchButton.current = event.currentTarget
     pending.current += 1
     if (busy.current) return
     function advance() {
@@ -366,7 +414,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
   const context = useMemo(() => ({ reality, cycleReality }), [reality, cycleReality])
   return (
     <RealityContext.Provider value={context}>
-      <div id="reality-sheet" ref={sheet} className="reality-sheet" data-reality={reality}
+      <div id="reality-sheet" ref={sheet} tabIndex={-1} className="reality-sheet" data-reality={reality}
         data-switching={outgoingInk !== null} style={{ "--wipe-ms": `${WIPE_MS}ms` } as CSSProperties}>
         <DraftingSurface reality={reality} />
         <RealityBar switching={outgoingInk !== null} onOpenIndex={onOpenIndex} />

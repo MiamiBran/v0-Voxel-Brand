@@ -72,12 +72,20 @@ function RecordDrawing({ step, reality }: { step: number; reality: "plan" | "fie
   </svg>
 }
 
-export function OperatingSequence({ onInspect }: { onInspect: (step: number) => void }) {
+export const methodProofOpener = "#approach .proof-link"
+
+export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (step: number) => void; evidenceStep: number }) {
   const { reality } = useReality()
   const runway = useRef<HTMLDivElement>(null)
   const deck = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState(0)
-  const previousScroll = useRef(-1)
+  const manual = useRef(false)
+
+  function selectStep(index: number) {
+    manual.current = true
+    setStep(index)
+  }
+
   useEffect(() => {
     const root = runway.current
     const cards = deck.current
@@ -86,23 +94,38 @@ export function OperatingSequence({ onInspect }: { onInspect: (step: number) => 
     let frame = 0
     function sync() {
       frame = 0
+      if (evidenceStep >= 0 && window.history.state?.sheetReturn?.opener === methodProofOpener) {
+        selectStep(evidenceStep)
+        return
+      }
       if(reduced.matches || !root || !cards) return
       const rect = root.getBoundingClientRect()
-      if(rect.top>window.innerHeight || rect.bottom<0) return
+      if (rect.top > window.innerHeight || rect.bottom < 0) {
+        if (!document.querySelector("dialog[open]")) manual.current = false
+        return
+      }
+      // On a phone the record sits below the step list. Keep an explicit choice
+      // while the reader scrolls to its evidence or returns from the proof sheet.
+      if (manual.current) return
       const pinned = window.matchMedia("(min-width: 860px) and (min-height: 620px)").matches
       const progress = pinned
         ? (88 - rect.top) / Math.max(1,rect.height-cards.offsetHeight)
-        : (window.innerHeight*.7-rect.top) / (rect.height*.8)
+        : (64 - rect.top) / Math.max(1, rect.height - 120)
       const next = Math.max(0,Math.min(4,Math.floor(progress*5)))
-      if(previousScroll.current !== next){ previousScroll.current = next; setStep(next) }
+      setStep(next)
     }
     function queue(){ if(!frame) frame=requestAnimationFrame(sync) }
     queue()
     window.addEventListener("scroll",queue,{passive:true})
     window.addEventListener("resize",queue)
     reduced.addEventListener("change",queue)
-    return ()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",queue);window.removeEventListener("resize",queue);reduced.removeEventListener("change",queue)}
-  },[])
+    return ()=>{
+      cancelAnimationFrame(frame)
+      window.removeEventListener("scroll",queue)
+      window.removeEventListener("resize",queue)
+      reduced.removeEventListener("change",queue)
+    }
+  },[evidenceStep])
   const record = records[step]
   const code = String(step + 1).padStart(2, "0")
   const recordMark = ({ plan: "P", field: "F", systems: "S" })[reality] + " / " + code
@@ -114,7 +137,7 @@ export function OperatingSequence({ onInspect }: { onInspect: (step: number) => 
       <div ref={deck} className="operating-desk">
         <ol className="operating-steps" aria-label="Operating method">
           {approachContent.steps.map((item,i)=><li key={item.num} data-state={i===step?"current":i<step?"filed":"next"}>
-            <button aria-pressed={i===step} aria-controls="method-record" onClick={()=>setStep(i)}><span>{item.num}</span><strong>{reality==="field"?fieldLabels[i]:reality==="systems"?systemLabels[i]:item.name.toLowerCase()}</strong><i aria-hidden="true">{i<step?"✓":"↗"}</i></button>
+            <button aria-pressed={i===step} aria-controls="method-record" onClick={()=>selectStep(i)}><span>{item.num}</span><strong>{reality==="field"?fieldLabels[i]:reality==="systems"?systemLabels[i]:item.name.toLowerCase()}</strong><i aria-hidden="true">{i<step?"✓":"↗"}</i></button>
           </li>)}
         </ol>
         <div className="method-file">
@@ -126,7 +149,7 @@ export function OperatingSequence({ onInspect }: { onInspect: (step: number) => 
               <div className="record-register" role="group" aria-label="Select method record">
                 {records.map((entry, index) => <button type="button" key={entry.label}
                   aria-label={`Step ${index + 1}: ${entry.label}`} aria-pressed={index === step}
-                  onClick={() => setStep(index)}><i data-ink={index <= step} /></button>)}
+                  onClick={() => selectStep(index)}><i data-ink={index <= step} /></button>)}
               </div>
             </div>
             <button className="proof-link" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect(step) }}>{record.link} <span aria-hidden="true">↗</span></button>

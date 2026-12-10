@@ -33,9 +33,18 @@ export function useProofAddress() {
   return { id, step: id === "WTH-01" ? evidenceSteps.indexOf(step) : -1 }
 }
 
-export function moveToAddress(hash: string, openedFromPage = false, replace = false) {
+export type ProofReturn = { key: string; opener: string; x: number; y: number; width: number }
+
+export function moveToAddress(hash: string, opener?: string, replace = false) {
   if (window.location.hash === hash) return
-  const state = { ...window.history.state, sheetRecordOpened: openedFromPage, sheetOrigin: openedFromPage ? window.location.hash : null }
+  const previous = window.history.state
+  let origin: ProofReturn | null = null
+  if (opener) {
+    const key: string = previous?.sheetEntry ?? Math.random().toString(36).slice(2)
+    window.history.replaceState({ ...previous, sheetEntry: key }, "")
+    origin = { key, opener, x: window.scrollX, y: window.scrollY, width: window.innerWidth }
+  }
+  const state = { ...previous, sheetEntry: null, sheetReturn: origin, sheetRecordOpened: Boolean(opener), sheetOrigin: opener ? window.location.hash : null }
   if (replace) window.history.replaceState(state, "", hash)
   else window.history.pushState(state, "", hash)
   window.dispatchEvent(new Event("sheet-address"))

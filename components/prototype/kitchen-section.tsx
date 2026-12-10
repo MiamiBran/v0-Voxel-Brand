@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useRef } from "react"
 import { useReality } from "./reality-provider"
 
 const stages = ["Hood install", "Ductwork", "Light test / first wrap", "Second wrap", "Fire suppression", "Air balance", "Combined smoke", "Final"]
@@ -58,9 +58,10 @@ function KitchenDrawing({ dust }: { dust: boolean }) {
   </svg>
 }
 
-export function KitchenSection({ onReturn, onInspect }: {onReturn: () => void; onInspect: () => void}) {
+export function KitchenSection({ constraint, onSelect, onReturn, onInspect }: {
+  constraint: number; onSelect: (constraint: number) => void; onReturn: () => void; onInspect: (step: number) => void
+}) {
   const { reality } = useReality()
-  const [constraint, setConstraint] = useState(0)
   const back = useRef<HTMLButtonElement>(null)
   useEffect(() => { back.current?.focus({preventScroll:true}) }, [])
   return <article className="kitchen-section" aria-label="Kitchen section" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();onReturn()}}}>
@@ -69,10 +70,13 @@ export function KitchenSection({ onReturn, onInspect }: {onReturn: () => void; o
       <p className="sheet-mono">Reconstructed field notes</p>
       <h2>Kitchen section</h2>
       <KitchenDrawing key={reality + constraint} dust={constraint === 1}/>
-      <div className="cutaway-tabs" role="group" aria-label="Release constraints">{["Overhead release","Dust conflict"].map((label,i)=><button key={label} onClick={()=>setConstraint(i)} aria-pressed={i===constraint}>{label}</button>)}</div>
+      <div className="cutaway-tabs" role="group" aria-label="Release constraints">{["Overhead release","Dust conflict"].map((label,i)=><button key={label} onClick={()=>onSelect(i)} aria-pressed={i===constraint}>{label}</button>)}</div>
       <p className="cutaway-caption" aria-live="polite">{captions[reality][constraint]}</p>
       <details className="hood-sequence"><summary>Hood sequence <span>/ 08</span></summary><ol>{stages.map(label=><li key={label}>{label}</li>)}</ol></details>
-      <button className="inline-action" onClick={onInspect}>Read the field case ↗</button>
+      <button className="inline-action" aria-haspopup="dialog" onClick={event => {
+        event.currentTarget.focus({preventScroll:true})
+        onInspect(constraint === 1 ? 4 : 3)
+      }}>{constraint === 1 ? "Read the dust exclusion" : "Read the floor release"} ↗</button>
     </div>
   </article>
 }

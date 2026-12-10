@@ -10,7 +10,7 @@ import { ProofWorkbench } from "./proof-workbench"
 import { RealityDivider, RealityProofPlate } from "./reality-assets"
 import { RealityProvider, useReality } from "./reality-provider"
 import { DrawingIndex } from "./drawing-index"
-import { OperatingSequence } from "./operating-sequence"
+import { methodProofOpener, OperatingSequence } from "./operating-sequence"
 import { PortfolioCover } from "./portfolio-cover"
 import "../../app/prototype/prototype.css"
 import { evidenceSteps, focusSheetSection, moveToAddress, proofAddress, useProofAddress } from "./proof-address"
@@ -84,11 +84,24 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
   const lab = labContent.items.find(item => item.id === inspected)
   const notes = project ? projectNotes[project.id] : null
   const spec = project && notes ? reality === "systems" ? {headline: notes.systems, items: notes.records} : project[reality] : null
-  const inspect = (id: string, step?: number) => {
+  // A shared address can hydrate after the original page state has been lost.
+  // Reconstruct the background control before opening the proof above it.
+  const [previousRecord, setPreviousRecord] = useState(inspected)
+  if (inspected !== previousRecord) {
+    setPreviousRecord(inspected)
+    const opener = window.history.state?.sheetReturn?.opener
+    if (inspected && typeof opener === "string") {
+      if (opener.includes(".case-receipt")) setExpanded(inspected)
+      if (project) setWorkId(inspected)
+      if (lab) setLabId(inspected)
+    }
+  }
+
+  const inspect = (id: string, opener: string, step?: number) => {
     setComparing(false)
     if (projects.some(p => p.id === id)) setWorkId(id)
     else setLabId(id)
-    moveToAddress(proofAddress(id, step), true)
+    moveToAddress(proofAddress(id, step), opener)
   }
 
   const closeRecord = () => {
@@ -97,7 +110,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
       window.history.back()
     } else {
       const target = lab ? "lab" : "work"
-      moveToAddress("#" + target, false, true)
+      moveToAddress("#" + target, undefined, true)
       requestAnimationFrame(() => focusSheetSection(target, false))
     }
   }
@@ -105,7 +118,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
   return (<>
     <SheetPosition />
     <main ref={page} className="sheet-page">
-      <PortfolioCover onNavigate={goTo} onInspect={()=>inspect("WTH-01")} />
+      <PortfolioCover onNavigate={goTo} onInspect={step=>inspect("WTH-01", ".kitchen-section .inline-action", step)} />
       <section id="work" data-section="WORK" className="sheet-section">
         <RealityDivider number={1} />
         <h2 className="chapter-title">Selected work</h2>
@@ -117,7 +130,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
                 aria-controls={phoneLayout ? "project-sheet" : "case-detail-" + item.id}
                 onClick={e => {
                   rememberOpener(e)
-                  if (phoneLayout) inspect(item.id)
+                  if (phoneLayout) inspect(item.id, `[data-panel="${item.id}"] .case-button`)
                   else {setWorkId(item.id); setExpanded(expanded === item.id ? null : item.id)}
                 }}
                 onMouseEnter={() => {if (!expanded) setWorkId(item.id)}} onFocus={() => {if (!expanded) setWorkId(item.id)}}>
@@ -127,15 +140,15 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
               <div className="case-fold" id={"case-detail-"+item.id} aria-hidden={expanded!==item.id} inert={expanded!==item.id} data-open={expanded===item.id}>
                 <div><div className="case-receipt">
                   {projectNotes[item.id].records.slice(0,2).map(([key,value])=><p key={key}><b className="sheet-mono">{key}</b>{value}</p>)}
-                  <button className="inline-action" aria-haspopup="dialog" onClick={e=>{rememberOpener(e);inspect(item.id)}}>Inspect full record ↗</button>
+                  <button className="inline-action" aria-haspopup="dialog" onClick={e=>{rememberOpener(e);inspect(item.id, `[data-panel="${item.id}"] .case-receipt button`)}}>Inspect full record ↗</button>
                 </div></div>
               </div>
             </DraftingPanel>)}
           </div>
-          <ProofWorkbench sheet="F1" id={workId} onInspect={() => inspect(workId)} />
+          <ProofWorkbench sheet="F1" id={workId} onInspect={() => inspect(workId, '[data-panel="F1-workbench"] .proof-link')} />
         </div>
       </section>
-      <OperatingSequence onInspect={step => inspect("WTH-01", step)} />
+      <OperatingSequence evidenceStep={evidenceStep} onInspect={step => inspect("WTH-01", methodProofOpener, step)} />
       <section id="lab" data-section="LAB" className="sheet-section">
         <RealityDivider number={3} />
         <div id="about" className="about-intro">
@@ -143,10 +156,10 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
           <h2 className="chapter-title">From the field to the lab.</h2>
           <p className="section-deck">I coordinate commercial remodels. My work is making the status of a job clear enough for another shift to take it over.</p>
           <div className="fit-records" aria-label="Professional fit and evidence">
-            <a href={proofAddress("WTH-01", 3)} onClick={e => {if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); inspect("WTH-01", 3)}}>
+            <a href={proofAddress("WTH-01", 3)} onClick={e => {if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); inspect("WTH-01", '.fit-records a[href="#record/win-the-handoff/handoff"]', 3)}}>
               <span className="sheet-mono">Operations &amp; facilities</span><strong>Trade access, inspection holds and shift handoffs.</strong><i>Read the floor release ↗</i>
             </a>
-            <a href={proofAddress("TRUE-02")} onClick={e => {if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); inspect("TRUE-02")}}>
+            <a href={proofAddress("TRUE-02")} onClick={e => {if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); inspect("TRUE-02", '.fit-records a[href="#record/truemate"]')}}>
               <span className="sheet-mono">Systems implementation</span><strong>Approval rules, state transitions and tested software.</strong><i>Inspect the working local build ↗</i>
             </a>
           </div>
@@ -161,13 +174,13 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
                   <i aria-hidden="true">{labId === item.id ? "●" : "○"}</i>
                 </button>
                 {labId === item.id && <div className="study-preview"><p>{labNotes[item.id]}</p>
-                  <button type="button" aria-haspopup="dialog" className="inline-action" onClick={e => {rememberOpener(e); inspect(item.id)}}>Inspect study ↗</button>
+                  <button type="button" aria-haspopup="dialog" className="inline-action" onClick={e => {rememberOpener(e); inspect(item.id, ".study-preview .inline-action")}}>Inspect study ↗</button>
                 </div>}
               </li>)}</ul>
             </DraftingPanel>
           </div>
           <div id="lab-current">
-          <ProofWorkbench sheet="F3" id={labId} onInspect={() => inspect(labId)} />
+          <ProofWorkbench sheet="F3" id={labId} onInspect={() => inspect(labId, '[data-panel="F3-workbench"] .proof-link')} />
           </div>
         </div>
       </section>

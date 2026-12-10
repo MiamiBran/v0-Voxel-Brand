@@ -8,7 +8,9 @@ import {
   useLayoutEffect,
   useRef,
 } from "react"
+import type { ProofReturn } from "./proof-address"
 import "./reality-mobile.css"
+import type { RealitySwitchHandler } from "./reality-provider"
 
 type ProjectSheetProps = {
   open: boolean
@@ -16,7 +18,7 @@ type ProjectSheetProps = {
   title: string
   eyebrow?: string
   onOpenIndex: () => void
-  onCycleReality: () => void
+  onCycleReality: RealitySwitchHandler
   reality: "plan" | "field" | "systems"
   focusTarget?: string
   children: ReactNode
@@ -38,34 +40,34 @@ export function ProjectSheet({ open, onClose, title, eyebrow, children, onOpenIn
 
     const opener = document.activeElement
     const originHash = window.history.state?.sheetOrigin
+    const origin: ProofReturn | undefined = window.history.state?.sheetReturn
     const { scrollX, scrollY } = window
-    const root = document.documentElement
-    const previousOverflow = root.style.overflow
-    const previousGutter = root.style.scrollbarGutter
-    root.style.scrollbarGutter = "stable"
-    root.style.overflow = "hidden"
     dialog.showModal()
     const content = dialog.querySelector(".project-sheet__content")
     if (content) content.scrollTop = 0
 
     return () => {
       dialog.close()
-      root.style.overflow = previousOverflow
-      root.style.scrollbarGutter = previousGutter
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
-      if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
-        window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" })
+      const returning = () => origin
+        ? window.history.state?.sheetEntry === origin.key
+        : typeof originHash === "string" && window.location.hash === originHash
+      const restore = () => {
+        if (!returning() || document.querySelector("dialog[open]")) return
+        const original = origin ? document.querySelector<HTMLElement>(origin.opener) : opener
+        // On a phone the case card takes over the desktop fold’s inspection action.
+        const target = original instanceof HTMLElement && original.getClientRects().length && !original.closest("[inert]")
+          ? original : original?.closest("[data-panel]")?.querySelector<HTMLElement>(".case-button")
+        if (target?.isConnected) target.focus({ preventScroll: true })
+        window.scrollTo({ left: origin?.x ?? scrollX, top: origin?.y ?? scrollY, behavior: "instant" })
+        if (target && origin && ((origin.width < 768) !== window.matchMedia(mobileViewport).matches)) {
+          target.scrollIntoView({ block: "center", behavior: "instant" })
+        }
       }
-      // Fragment traversal can focus its section after the dialog cleanup. Restore
-      // the control and reading place when Back actually returns to its opening URL.
-      if (typeof originHash === "string" && window.location.hash === originHash) {
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (window.location.hash !== originHash || document.querySelector("dialog[open]")) return
-          if (opener instanceof HTMLElement && opener.isConnected && opener.getClientRects().length) {
-            opener.focus({ preventScroll: true })
-            window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" })
-          }
-        }))
+      // Fragment traversal can move focus and scroll after dialog cleanup. Read
+      // the saved origin again after the browser has restored its history entry.
+      if (returning()) {
+        restore()
+        requestAnimationFrame(() => requestAnimationFrame(restore))
       }
       dialog.style.removeProperty("--pull-distance")
       gripStart.current = null
@@ -80,7 +82,8 @@ export function ProjectSheet({ open, onClose, title, eyebrow, children, onOpenIn
     const content = dialogRef.current?.querySelector<HTMLElement>(".project-sheet__content")
     if (target && content?.contains(target)) {
       target.focus({ preventScroll: true })
-      content.scrollTop += target.getBoundingClientRect().top - content.getBoundingClientRect().top - 16
+      const entry = target.closest(".field-source__entry") ?? target
+      content.scrollTop += entry.getBoundingClientRect().top - content.getBoundingClientRect().top - 8
     }
   }, [open, focusTarget])
 

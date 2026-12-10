@@ -1,3 +1,10 @@
+/* Both dialogs belong to the same document. Back can close their layers in
+   either order, so derive the page lock from the dialogs that remain open. */
+html:has(.project-sheet[open], .sheet-directory[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 /* Keep the viewport as the sticky bar's scroll container when a modal
    restores document scrolling. A body with overflow-x: hidden also
    computes overflow-y: auto, which traps the bar in WebKit. */
@@ -97,15 +104,17 @@ body:has(.reality-sheet) {
   to { translate: 0 0; }
 }
 
+@media (max-width: 767px), (pointer: coarse) {
+  .reality-sheet :is(button, a[href], summary) {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
 @media (max-width: 767px) {
   .reality-sheet [data-section] {
     scroll-margin-top: calc(52px + .5rem);
     min-inline-size: 0;
-  }
-
-  .reality-sheet :is(button, a[href]) {
-    min-inline-size: 44px;
-    min-block-size: 44px;
   }
 
   .reality-sheet .reality-panel-stack {

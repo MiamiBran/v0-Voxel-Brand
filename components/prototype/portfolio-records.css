@@ -28,6 +28,27 @@
 .field-source__entry[data-selected=true] {border-bottom-color:var(--reality-accent)}
 .field-source__entry h4 {font-family:var(--reality-display);font-size:clamp(24px,2.5vw,32px);line-height:1.15;margin-bottom:4px}
 .field-source__entry p,.expense-record p,.lab-artifact p {line-height:1.45}
+.release-detail {
+  margin-block: 16px 2px;
+  border-block: 1px solid var(--border);
+  padding-block: 8px 10px;
+  font: 12px/1.3 var(--site-font-mono);
+}
+.release-detail figcaption { margin-bottom: 8px; color: var(--reality-accent); }
+.release-detail__row { display: grid; grid-template-columns: minmax(8ch, 1fr) 1.45fr; align-items: center; gap: 8px; padding-block: 4px; }
+.release-detail__row i {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  block-size: 12px;
+  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--border) 50%, transparent calc(50% + 1px));
+  border-inline: 1px solid var(--border);
+}
+.release-detail__row i::before { content: ""; align-self: center; height: 6px; border: 1px solid currentColor; background: currentColor; }
+.release-detail__row + .release-detail__row i::before { grid-column: 2; color: var(--reality-accent); }
+.release-detail[data-condition="dust"] .release-detail__row i::before { margin-inline-end: 12%; }
+.release-detail[data-condition="dust"] .release-detail__row + .release-detail__row i::before { margin-inline: 12% 0; }
+[data-reality="field"] .release-detail__row i::before { background: repeating-linear-gradient(125deg, currentColor 0 1px, transparent 1px 4px); }
+[data-reality="systems"] .release-detail__row i::before { height: 7px; background: transparent; border-inline-width: 3px; }
 .expense-record h3,.lab-artifact h3 {font-size:clamp(26px,3.5vw,40px);line-height:1.1;margin:.5em 0}
 .expense-record .inline-action {min-height:44px;cursor:pointer}
 .expense-ticket {border-block:1px solid var(--border);padding:15px 0;margin-top:16px}

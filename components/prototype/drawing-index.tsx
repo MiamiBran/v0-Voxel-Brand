@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { portfolioActions } from "@/lib/site-content"
 import { useReality } from "./reality-provider"
 import "./drawing-index.css"
@@ -106,22 +106,26 @@ function OpenDrawingIndex({ onClose, onNavigate }: Omit<Props, "open">) {
     const node = dialog.current
     if (!node) return
     const opener = document.activeElement
-    const root = document.documentElement
-    const overflow = root.style.overflow
-    const gutter = root.style.scrollbarGutter
-    root.style.scrollbarGutter = "stable"
-    root.style.overflow = "hidden"
     node.showModal()
     closeKey.current?.focus({ preventScroll: true })
     return () => {
       window.clearTimeout(timer.current)
       timer.current = 0
       node.close()
-      root.style.overflow = overflow
-      root.style.scrollbarGutter = gutter
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
     }
   }, [])
+
+  useEffect(() => {
+    // The Index is a transient overlay on the current page or proof. A browser
+    // traversal changes its underlying destination and dismisses the overlay.
+    window.addEventListener("popstate", onClose)
+    window.addEventListener("hashchange", onClose)
+    return () => {
+      window.removeEventListener("popstate", onClose)
+      window.removeEventListener("hashchange", onClose)
+    }
+  }, [onClose])
 
   function dismiss(target?: Target) {
     if (timer.current) return
