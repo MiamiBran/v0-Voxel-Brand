@@ -62,7 +62,8 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
   const { movedCount, reset } = useDraftingBoard()
   const phoneLayout = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(mobileLayout).matches, () => false)
   const { id: inspected, step: evidenceStep } = useProofAddress()
-  const [workId, setWorkId] = useState(projects[0].id)
+  const project = projects.find(item => item.id === inspected)
+  const [workId, setWorkId] = useState(project?.id ?? projects[0].id)
   const [labId, setLabId] = useState(labContent.items[0].id)
   const [expanded, setExpanded] = useState<string | null>(null)
   const page = useRef<HTMLElement>(null)
@@ -80,7 +81,6 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
     return () => observer.disconnect()
   }, [])
   const [comparing, setComparing] = useState(false)
-  const project = projects.find(item => item.id === inspected)
   const lab = labContent.items.find(item => item.id === inspected)
   const notes = project ? projectNotes[project.id] : null
   const spec = project && notes ? reality === "systems" ? {headline: notes.systems, items: notes.records} : project[reality] : null
@@ -89,10 +89,10 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
   const [previousRecord, setPreviousRecord] = useState(inspected)
   if (inspected !== previousRecord) {
     setPreviousRecord(inspected)
+    if (project) setWorkId(project.id)
     const opener = window.history.state?.sheetReturn?.opener
     if (inspected && typeof opener === "string") {
       if (opener.includes(".case-receipt")) setExpanded(inspected)
-      if (project) setWorkId(inspected)
       if (lab) setLabId(inspected)
     }
   }
