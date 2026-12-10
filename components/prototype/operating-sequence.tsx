@@ -89,7 +89,7 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
 
   function chooseStep(index: number, pointerActivated: boolean) {
     selectStep(index)
-    if (index !== 3 || !pointerActivated || !window.matchMedia("(max-width: 767px)").matches) return
+    if (index !== 3 || !pointerActivated) return
     requestAnimationFrame(() => {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       inspectAction.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "instant" : "smooth" })

@@ -63,6 +63,7 @@
 }
 .method-record .proof-link:hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
 .method-record .proof-link span { color: inherit; }
+.method-record[data-method-step="4"] .proof-link { scroll-margin-bottom: 12px; }
 @media (max-width: 767px) {
   .project-sheet[data-case] { border-inline-start: 0; border-block-start: 3px solid var(--reality-accent); }
   .method-record[data-method-step="4"] .proof-link {
