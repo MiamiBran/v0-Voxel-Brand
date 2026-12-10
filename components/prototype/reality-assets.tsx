@@ -62,7 +62,7 @@ const plates: Record<string, { name: string; nodes: string[]; note?: string }> =
   },
 }
 
-function ProofDetail({ id, reality }: { id: string; reality: "plan" | "field" | "systems" }) {
+function ProofDetail({ id, reality, showRedline = true }: { id: string; reality: "plan" | "field" | "systems"; showRedline?: boolean }) {
   const field = reality === "field"
   const bridge = id === "LAB-01"
   const overhead = id === "WTH-01"
@@ -127,7 +127,7 @@ function ProofDetail({ id, reality }: { id: string; reality: "plan" | "field" | 
           )}
         </>
       )}
-      {field && (
+      {field && showRedline && (
         <g stroke="var(--plate-red)" transform="translate(330 25) rotate(-5)">
           <path d="M-5 35l-13 9 4 -5m-4 5 6 -1M-5 35l16 -10h25" />
           <circle cx="38" cy="25" r="8" />
@@ -279,7 +279,7 @@ function WorkProofPreview({ id, reality }: { id: string; reality: "plan" | "fiel
         {handoff ? (
           <>
             <text x="29" y="24" className="proof-heading">Kitchen section · Floor release</text>
-            <ProofDetail id={id} reality={reality} />
+            <ProofDetail id={id} reality={reality} showRedline={false} />
             <path d="M29 108H198m0-9v18" fill="none" stroke="currentColor" strokeWidth="1.2" />
             <path d="M198 108H388m-6 -4 6 4-6 4" fill="none" stroke="var(--reality-accent)" strokeWidth="2" />
             <circle cx="198" cy="108" r="3" fill="var(--card)" stroke="currentColor" />
@@ -289,7 +289,7 @@ function WorkProofPreview({ id, reality }: { id: string; reality: "plan" | "fiel
           </>
         ) : (
           <>
-            <text x="29" y="24" className="proof-heading">Shared expense · Local test</text>
+            <text x="29" y="24" className="proof-heading">Shared expense approvals</text>
             <path d="M29 43h136m89 0h137M29 117h136m89 0h137" fill="none" stroke="currentColor" opacity=".38" />
             <path d="M176 76h67m-7-4 7 4-7 4" fill="none" stroke="var(--reality-accent)" strokeWidth="2" />
             <text x="29" y="86" className="work-proof-preview__value">1 of 3</text>
