@@ -21,6 +21,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
   const [constraint, setConstraint] = useState<number | null>(null)
   const section = constraint !== null
   const stage = useRef<HTMLDivElement>(null)
+  const introduction = useRef<HTMLParagraphElement>(null)
   const opener = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (window.history.state?.sheetReturn?.opener !== ".kitchen-section .inline-action") return
@@ -35,7 +36,20 @@ export function PortfolioCover({onNavigate, onInspect}: {
     opener.current = trigger
     setPreview(null)
     setConstraint(0)
-    if(window.matchMedia("(max-width:767px)").matches) requestAnimationFrame(()=>stage.current?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"}))
+    if (window.matchMedia("(max-width:767px)").matches) requestAnimationFrame(() => {
+      const drawing = stage.current
+      if (!drawing) return
+      const copy = introduction.current?.getBoundingClientRect()
+      const toolbarBottom = document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0
+      const margin = parseFloat(getComputedStyle(drawing).scrollMarginBottom)
+      const travel = drawing.getBoundingClientRect().bottom + margin - window.innerHeight
+      const cutLine = toolbarBottom + travel
+      const clipsIntroduction = travel > 0 && copy && copy.top < cutLine && copy.bottom > cutLine
+      drawing.scrollIntoView({
+        block: clipsIntroduction ? "start" : "nearest",
+        behavior: window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth",
+      })
+    })
   }, [])
   const select = useCallback((index:number) => {
     if(index===0) openKitchen(stage.current?.querySelector<HTMLButtonElement>(".tower-keys button") ?? null)
@@ -50,7 +64,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
       <p className="signature-kicker sheet-mono"><span aria-hidden="true">✛</span> Commercial field operations &amp; systems</p>
       <h1>Brandon <br/><span className="signature-surname">Bartlett<span>.</span></span></h1>
       <p className="signature-statement">I make the handoff work.</p>
-      <p className="signature-note">I coordinate commercial remodels and build software for shared work. On this kitchen job I defined when the flooring crew could take over.</p>
+      <p className="signature-note" ref={introduction}>I coordinate commercial remodels and build software for shared work. On this kitchen job I defined when the flooring crew could take over.</p>
       <button className="section-opener" onClick={event => openKitchen(event.currentTarget)} aria-expanded={section} aria-controls="cover-drawing"><i aria-hidden="true">A</i><span>Open the kitchen section</span><b aria-hidden="true">↗</b></button>
     </div>
     <div id="cover-drawing" ref={stage} className="cover-stage">
