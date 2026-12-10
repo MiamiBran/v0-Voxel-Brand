@@ -250,13 +250,10 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.intersectionRatio >= 0.24 && !inView) {
         inView = true
-        setEntry(sequence => sequence + 1)
+        if (!field) setEntry(sequence => sequence + 1)
       }
-      if (!entry.isIntersecting && inView) {
-        inView = false
-        fieldTime.current = 0
-        setSeated(false)
-      }
+      // Leaving the viewport pauses the delivery. The replay control starts a new scene.
+      if (!entry.isIntersecting) inView = false
       update()
     }, { threshold: [0, 0.24] })
     observer.observe(horizon)
@@ -265,7 +262,7 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       document.removeEventListener("visibilitychange", update)
       observer.disconnect()
     }
-  }, [])
+  }, [field])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -286,8 +283,10 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
     const adjustSize=()=>{
       const limit=window.innerWidth<768 ? 1.5 : 2
       const scale=Math.min(1, canvas.clientWidth*limit/W, canvas.clientHeight*limit/H)
-      canvas.width=Math.max(1,Math.floor(W*scale))
-      canvas.height=Math.max(1,Math.floor(H*scale))
+      const width = Math.max(1, Math.floor(W * scale))
+      const height = Math.max(1, Math.floor(H * scale))
+      if (canvas.width !== width) canvas.width = width
+      if (canvas.height !== height) canvas.height = height
     }
     adjustSize()
 
