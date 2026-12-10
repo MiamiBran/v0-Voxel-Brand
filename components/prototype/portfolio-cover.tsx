@@ -7,6 +7,7 @@ import { TowerIndex } from "./tower-index"
 import "./kitchen-detail.css"
 
 const destinations = ["work","approach","about","contact"] as const
+const compactLandscape = "(min-width: 560px) and (max-width: 900px) and (max-height: 480px) and (orientation: landscape)"
 const docket = [
   "Win the Handoff · commercial kitchen",
   "Five steps from scope to handoff",
@@ -34,21 +35,52 @@ export function PortfolioCover({onNavigate, onInspect}: {
   }, [])
   useEffect(() => {
     if (!section) return
+    const masthead = document.querySelector(".reality-bar")
+    const landscape = window.matchMedia(compactLandscape)
     let width = window.innerWidth
+    let wasCompact = landscape.matches
     let frame = 0
+    let reading: "drawing" | "sequence" | null = null
+
+    const rememberReading = () => {
+      if (width !== window.innerWidth) return
+      const sheet = stage.current?.querySelector(".kitchen-section")
+      const edge = masthead?.getBoundingClientRect().bottom ?? 0
+      const inView = (node: Element | null | undefined) => {
+        const bounds = node?.getBoundingClientRect()
+        return !!bounds && bounds.bottom > edge + 24 && bounds.top < window.innerHeight - 24
+      }
+      if (!inView(sheet)) reading = null
+      else if (inView(sheet?.querySelector(".hood-sequence[open]")) && !inView(sheet?.querySelector(".kitchen-art"))) reading = "sequence"
+      else reading = "drawing"
+    }
     const preserveHeading = () => {
       if (width === window.innerWidth) return
+      const anchor = reading
       width = window.innerWidth
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
+        // WebKit updates the media query after the resize event.
+        const restoreReading = wasCompact || landscape.matches
+        wasCompact = landscape.matches
         if (!document.querySelector("dialog[open]")) {
-          revealKitchenDrawing(stage.current?.querySelector(".kitchen-section"))
+          const sheet = stage.current?.querySelector(".kitchen-section")
+          const target = anchor === "sequence" ? sheet?.querySelector(".hood-sequence[open]") : sheet
+          if (restoreReading && anchor && target) {
+            const edge = masthead?.getBoundingClientRect().bottom ?? 0
+            const offset = target.getBoundingClientRect().top - edge - 5
+            window.scrollBy({ top: offset, behavior: "instant" })
+          } else revealKitchenDrawing(sheet)
         }
+        rememberReading()
       })
     }
+    rememberReading()
+    window.addEventListener("scroll", rememberReading, { passive: true })
     window.addEventListener("resize", preserveHeading)
     return () => {
       cancelAnimationFrame(frame)
+      window.removeEventListener("scroll", rememberReading)
       window.removeEventListener("resize", preserveHeading)
     }
   }, [section])
@@ -61,7 +93,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
       if (!drawing) return
       const toolbarBottom = document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0
       const behavior = window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth"
-      if (window.matchMedia("(min-width: 560px) and (max-width: 900px) and (max-height: 480px) and (orientation: landscape)").matches) {
+      if (window.matchMedia(compactLandscape).matches) {
         drawing.scrollIntoView({ block: "start", behavior })
         return
       }
