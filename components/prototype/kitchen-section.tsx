@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef } from "react"
+import { useEffect, useId, useRef, type FocusEvent } from "react"
 import { useReality } from "./reality-provider"
 
 const stages = ["Hood install", "Ductwork", "Light test / first wrap", "Second wrap", "Fire suppression", "Air balance", "Combined smoke", "Final"]
@@ -19,6 +19,26 @@ export function revealKitchenDrawing(section: Element | null | undefined, fitWho
   const shift = top < topLimit ? top - topLimit : Math.max(0, bottom - bottomLimit)
   if (shift) window.scrollBy({ top: shift, behavior: "instant" })
   return true
+}
+
+function revealEvidenceWithDrawing({ currentTarget, relatedTarget }: FocusEvent<HTMLButtonElement>) {
+  const sheet = currentTarget.closest(".kitchen-section")
+  if (!sheet?.contains(relatedTarget) || !currentTarget.matches(":focus-visible")) return
+
+  requestAnimationFrame(() => {
+    if (document.activeElement !== currentTarget) return
+    const drawing = sheet.querySelector(".kitchen-art")
+    if (!drawing) return
+
+    const top = (document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0) + 6
+    const bottom = window.innerHeight - 8
+    const minScroll = currentTarget.getBoundingClientRect().bottom - bottom
+    const maxScroll = drawing.getBoundingClientRect().top - top
+    if (minScroll > maxScroll) return
+
+    // Native focus scrolling can center the action above most of the drawing.
+    window.scrollBy({ top: Math.min(maxScroll, Math.max(0, minScroll)), behavior: "instant" })
+  })
 }
 
 function KitchenDrawing({ dust }: { dust: boolean }) {
@@ -88,7 +108,7 @@ export function KitchenSection({ constraint, onSelect, onReturn, onInspect }: {
       <div className="cutaway-tabs" role="group" aria-label="Release constraints">{["Overhead release","Dust conflict"].map((label,i)=><button key={label} onClick={()=>onSelect(i)} aria-pressed={i===constraint}>{label}</button>)}</div>
       <p className="cutaway-caption" aria-live="polite">{captions[reality][constraint]}</p>
       <details className="hood-sequence"><summary>Hood sequence <span>/ 08</span></summary><ol>{stages.map(label=><li key={label}>{label}</li>)}</ol></details>
-      <button className="inline-action" aria-haspopup="dialog" onClick={event => {
+      <button className="inline-action" aria-haspopup="dialog" onFocus={revealEvidenceWithDrawing} onClick={event => {
         event.currentTarget.focus({preventScroll:true})
         onInspect(constraint === 1 ? 4 : 3)
       }}>{constraint === 1 ? "Read the dust exclusion" : "Read the floor release"} ↗</button>
