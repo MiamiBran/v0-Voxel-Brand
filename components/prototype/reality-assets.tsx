@@ -303,7 +303,11 @@ function WorkProofPreview({ id, reality }: { id: string; reality: "plan" | "fiel
   )
 }
 
-function OverheadSequence({ field }: { field: boolean }) {
+function OverheadSequence({ field, open, onToggle }: {
+  field: boolean
+  open: boolean
+  onToggle: (open: boolean) => void
+}) {
   const fieldHold = 2
   const steps = plates["WTH-01"].nodes
 
@@ -313,7 +317,7 @@ function OverheadSequence({ field }: { field: boolean }) {
         <path d={cross(10, 35, 3) + cross(410, 35, 3)} fill="none" stroke="currentColor" opacity=".45" />
         <ProofDetail id="WTH-01" reality={field ? "field" : "plan"} />
       </svg>
-      <details>
+      <details open={open} onToggle={event => onToggle(event.currentTarget.open)}>
         <summary>Read the {steps.length} overhead steps</summary>
         <ol role="list" aria-label="Overhead steps before floor release">
           {steps.map((label, index) => (
@@ -330,6 +334,7 @@ function OverheadSequence({ field }: { field: boolean }) {
 
 function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boolean; caption?: string }) {
   const [inset, setInset] = useState(() => !preview && Boolean(readProofView().alternatePlates?.[id]))
+  const [sequenceOpen, setSequenceOpen] = useState(false)
   const { reality } = useReality()
   const plate = plates[id]
   if (!plate) return null
@@ -362,7 +367,7 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
       {hasDetail && inset ? <LinkedDetail id={id} systems={systems} field={field} /> : systems ? (
         <StateDiagram id={id} name={plate.name} nodes={plate.nodes} />
       ) : id === "WTH-01" ? (
-        <OverheadSequence field={field} />
+        <OverheadSequence field={field} open={sequenceOpen} onToggle={setSequenceOpen} />
       ) : (
         <svg viewBox={`0 0 420 ${h}`} role="img" aria-label={plate.name}>
           <g fill="none" stroke="currentColor" strokeWidth=".75" opacity=".45">
