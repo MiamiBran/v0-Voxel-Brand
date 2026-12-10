@@ -70,28 +70,7 @@ function VoxelMark() {
   )
 }
 
-function ScrambleLabel({ label, switching }: { label: string; switching: boolean }) {
-  const [frame, setFrame] = useState(0)
-  useEffect(() => {
-    if (!switching) return
-    let step = 0
-    const timer = window.setInterval(() => {
-      step += 1
-      setFrame(step)
-      if (step >= label.length) window.clearInterval(timer)
-    }, 38)
-    return () => {
-      window.clearInterval(timer)
-      setFrame(0)
-    }
-  }, [label, switching])
-  const marks = "X/|+÷—"
-  return switching
-    ? Array.from(label, (letter, i) => i < frame ? letter : marks[(i + frame) % marks.length]).join("")
-    : label
-}
-
-function RealityBar({ switching, onOpenIndex }: { switching: boolean; onOpenIndex?: () => void }) {
+function RealityBar({ onOpenIndex }: { onOpenIndex?: () => void }) {
   const { reality, cycleReality } = useReality()
   return (
     <header className="reality-bar">
@@ -106,9 +85,7 @@ function RealityBar({ switching, onOpenIndex }: { switching: boolean; onOpenInde
         aria-label={`Change reality. Current ${LABEL[reality]}.`}>
         <VoxelMark />
         <span className="reality-switch__label">CHANGE REALITY</span>
-        <span className="reality-switch__mode" aria-hidden="true">
-          <ScrambleLabel label={LABEL[reality]} switching={switching} />
-        </span>
+        <span className="reality-switch__mode" aria-hidden="true">{LABEL[reality]}</span>
       </button>
       <div className="reality-bar__end">
         <SiteClock />
@@ -455,7 +432,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
       <div id="reality-sheet" ref={sheet} tabIndex={-1} className="reality-sheet" data-reality={reality}
         data-switching={wipe !== null} style={{ "--wipe-ms": `${WIPE_MS}ms` } as CSSProperties}>
         <DraftingSurface reality={reality} />
-        <RealityBar switching={wipe !== null} onOpenIndex={onOpenIndex} />
+        <RealityBar onOpenIndex={onOpenIndex} />
         {children}
         {wipe?.dialog ? createPortal(inkWipe, wipe.dialog) : inkWipe}
       </div>
