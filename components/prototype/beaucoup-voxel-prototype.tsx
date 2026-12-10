@@ -32,8 +32,8 @@ function subscribeToLayout(listener: () => void) {
 const projects = selectedWorkContent.projects
 const projectNotes: Record<string, { summary: string; systems: string; records: string[][] }> = {
   "WTH-01": {
-    summary: "A kitchen remodel, eight dependent steps, and one floor release. I put the sequence and its two release conditions on one sheet.",
-    systems: "Two release conditions govern the handoff.",
+    summary: "I mapped the eight overhead steps required before flooring could start. I flagged the conflict between concrete polishing and air balancing.",
+    systems: "Kitchen access and trade scheduling",
     records: [
       ["Dependency", "Finish overhead work before releasing the floor to the flooring crew."],
       ["Exclusion", "Schedule air balance and concrete polishing in separate weeks. Polishing dust interferes with balancing."],
