@@ -10,6 +10,7 @@ const slugById: Record<string, string> = {
   "LAB-03": "magic-city",
 }
 export const evidenceSteps = ["constraints", "ownership", "sequence", "handoff", "revision"]
+export const labStudyOpener = ".study-preview .inline-action"
 
 export function proofAddress(id: string, step?: number) {
   return "#record/" + slugById[id] + (step === undefined ? "" : "/" + evidenceSteps[step])

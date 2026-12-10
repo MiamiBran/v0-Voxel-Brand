@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { DraftingPanel } from "./drafting-board"
 import { RealityProofPlate } from "./reality-assets"
 
-export function ProofWorkbench({ id, sheet, onInspect }: {id: string; sheet: "F1" | "F3"; onInspect?: () => void}) {
+export function ProofWorkbench({ id, sheet }: {id: string; sheet: "F1" | "F3"}) {
   const [visible, setVisible] = useState(true)
   const patternId = useId()
   const content = useRef<HTMLDivElement>(null)
@@ -31,10 +31,7 @@ export function ProofWorkbench({ id, sheet, onInspect }: {id: string; sheet: "F1
       control={<button type="button" ref={toggle} className="window-control" aria-expanded={visible} aria-controls={patternId+"-sheet"} aria-label={visible ? "Dismiss workbench window" : "Restore workbench window"}
         onClick={() => setVisible(!visible)}>{visible ? "[×]" : "[+]"}</button>}>
       <div ref={content} id={patternId+"-sheet"}>
-      {visible ? <>
-        <RealityProofPlate id={id} preview={sheet === "F1"} />
-        {onInspect && <button className="proof-link" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect() }}>Inspect {id} <span aria-hidden="true">↗</span></button>}
-      </> : <div className="bench-fallback">
+      {visible ? <RealityProofPlate id={id} preview={sheet === "F1"} /> : <div className="bench-fallback">
         <svg viewBox="0 0 300 140" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
           <defs><pattern id={patternId} width="15" height="15" patternUnits="userSpaceOnUse"><path d="M0 3V0h3" fill="none" stroke="currentColor" strokeWidth=".6"/></pattern></defs>
           <rect width="300" height="140" fill={`url(#${patternId})`} opacity=".45"/>

@@ -13,7 +13,7 @@ import { DrawingIndex } from "./drawing-index"
 import { methodProofOpener, OperatingSequence } from "./operating-sequence"
 import { PortfolioCover } from "./portfolio-cover"
 import "../../app/prototype/prototype.css"
-import { evidenceSteps, focusSheetSection, moveToAddress, proofAddress, useProofAddress } from "./proof-address"
+import { evidenceSteps, focusSheetSection, labStudyOpener, moveToAddress, proofAddress, useProofAddress } from "./proof-address"
 import { ExpenseRecord, FieldRecord, LabRecord } from "./source-record"
 import "./portfolio-motion.css"
 import "./portfolio-records.css"
@@ -194,13 +194,13 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
                   <i aria-hidden="true">{labId === item.id ? "●" : "○"}</i>
                 </button>
                 {labId === item.id && <div className="study-preview"><p>{labNotes[item.id]}</p>
-                  <button type="button" aria-haspopup="dialog" className="inline-action" onClick={e => {rememberOpener(e); inspect(item.id, ".study-preview .inline-action")}}>Inspect study ↗</button>
+                  <button type="button" aria-haspopup="dialog" aria-label={`Inspect study: ${item.title}`} className="inline-action" onClick={e => {rememberOpener(e); inspect(item.id, labStudyOpener)}}>Inspect study ↗</button>
                 </div>}
               </li>)}</ul>
             </DraftingPanel>
           </div>
           <div id="lab-current">
-          <ProofWorkbench sheet="F3" id={labId} onInspect={() => inspect(labId, '[data-panel="F3-workbench"] .proof-link')} />
+          <ProofWorkbench sheet="F3" id={labId} />
           </div>
         </div>
       </section>

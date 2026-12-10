@@ -8,7 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react"
-import type { ProofReturn } from "./proof-address"
+import { labStudyOpener, type ProofReturn } from "./proof-address"
 import "./reality-mobile.css"
 import type { RealitySwitchHandler } from "./reality-provider"
 
@@ -54,7 +54,9 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
         : typeof originHash === "string" && window.location.hash === originHash
       const restore = () => {
         if (!returning() || document.querySelector("dialog[open]")) return
-        const original = origin ? document.querySelector<HTMLElement>(origin.opener) : opener
+        // Older Lab history entries can still point to the removed preview button.
+        const selector = origin?.opener === '[data-panel="F3-workbench"] .proof-link' ? labStudyOpener : origin?.opener
+        const original = selector ? document.querySelector<HTMLElement>(selector) : opener
         // On a phone the case card takes over the desktop fold’s inspection action.
         const target = original instanceof HTMLElement && original.getClientRects().length && !original.closest("[inert]")
           ? original : original?.closest("[data-panel]")?.querySelector<HTMLElement>(".case-button")
