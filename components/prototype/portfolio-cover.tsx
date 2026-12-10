@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { KitchenSection } from "./kitchen-section"
+import { followSheetLink } from "./proof-address"
 import { TowerIndex } from "./tower-index"
 import "./kitchen-detail.css"
 
@@ -58,7 +59,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
     </div>
     <div className="cover-colophon sheet-mono">
       <span>{!section && preview !== null && <><i aria-hidden="true" className="register-cross"/>{docket[preview]}</>}</span>
-      <a href="#work">Selected work <i aria-hidden="true">↓</i></a>
+      <a href="#work" onClick={followSheetLink}>Selected work <i aria-hidden="true">↓</i></a>
     </div>
   </section>
 }

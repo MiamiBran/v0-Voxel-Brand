@@ -14,6 +14,7 @@ import {
   useState,
 } from "react"
 import { createPortal, flushSync, preload } from "react-dom"
+import { followSheetLink } from "./proof-address"
 import "./reality-engine.css"
 
 export type Reality = "plan" | "field" | "systems"
@@ -94,7 +95,7 @@ function RealityBar({ switching, onOpenIndex }: { switching: boolean; onOpenInde
   const { reality, cycleReality } = useReality()
   return (
     <header className="reality-bar">
-      <a className="reality-wordmark" href="#reality-sheet" aria-label="Brandon Bartlett, back to cover">
+      <a className="reality-wordmark" href="#reality-sheet" onClick={followSheetLink} aria-label="Brandon Bartlett, back to cover">
         <svg viewBox="0 0 32 32" className="reality-wordmark__symbol" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
           <path d="m11 6 5-3 5 3-5 3zM6 13l10-5 10 5-10 5zM3 20l13-6 13 6-13 6z"/>
           <path d="m2 26 14 6 14-6" stroke="var(--reality-accent)"/>

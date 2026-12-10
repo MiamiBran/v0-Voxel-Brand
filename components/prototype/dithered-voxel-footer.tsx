@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { type Reality, useReality } from "./reality-provider"
 import { ConstructionElevation } from "./construction-elevation"
+import { followSheetLink } from "./proof-address"
 import "./reality-assets.css"
 import "./horizon-motion.css"
 
@@ -1163,7 +1164,7 @@ export function DitheredVoxelFooter({ movedCount, onResetGrid, onNavigate, onHov
         <nav aria-label="Footer navigation">
           <button type="button" onClick={()=>onNavigate("work")}>Selected work ↑</button>
           <button type="button" onClick={()=>onNavigate("lab")}>Lab &amp; about ↑</button>
-          <a href="#reality-sheet">Back to cover ↑</a>
+          <a href="#reality-sheet" onClick={followSheetLink}>Back to cover ↑</a>
           {movedCount>0 && <button className="footer-reset" type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}
         </nav>
       </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import { type MouseEvent, useSyncExternalStore } from "react"
 
 const slugById: Record<string, string> = {
   "WTH-01": "win-the-handoff",
@@ -76,4 +76,12 @@ export function focusSheetSection(id: string, smooth: boolean) {
   section.scrollIntoView({
     behavior: smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
   })
+}
+
+export function followSheetLink(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const hash = event.currentTarget.hash
+  event.preventDefault()
+  moveToAddress(hash)
+  requestAnimationFrame(() => focusSheetSection(hash.slice(1), true))
 }
