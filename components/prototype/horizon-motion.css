@@ -73,6 +73,10 @@
     left: 0;
     transform: none;
   }
+  .reality-footer[data-footer-render="field"] .footer-inspection {
+    /* The horizon and docket can extend behind the toolbar in short windows. */
+    top: max(2%, calc(var(--footer-horizon-height) + 52px + 70px - 100svh));
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -246,10 +250,6 @@
   .reality-footer[data-footer-render="plan"] .construction-elevation {
     inset: auto 0 0;
     height: min(100%, calc(100svh - 105px));
-  }
-  .reality-footer[data-footer-render="field"] .footer-inspection {
-    /* Clear the sticky toolbar when the horizon and docket fill the viewport. */
-    top: max(2%, calc(285px + 52px + 70px - 100svh));
   }
 }
 
