@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { portfolioActions } from "@/lib/site-content"
 
 import { type Reality, useReality } from "./reality-provider"
 import { ConstructionElevation } from "./construction-elevation"
@@ -1119,7 +1118,6 @@ export function DitheredVoxelFooter({ movedCount, onResetGrid, onNavigate, onHov
         <nav aria-label="Footer navigation">
           <button type="button" onClick={()=>onNavigate("work")}>Selected work ↑</button>
           <button type="button" onClick={()=>onNavigate("lab")}>Lab &amp; about ↑</button>
-          <a href={portfolioActions.substack.href} target="_blank" rel="noreferrer">Substack ↗</a>
           <a href="#reality-sheet">Back to cover ↑</a>
           {movedCount>0 && <button type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}
         </nav>
