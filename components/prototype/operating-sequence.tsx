@@ -78,12 +78,22 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
   const { reality } = useReality()
   const runway = useRef<HTMLDivElement>(null)
   const deck = useRef<HTMLDivElement>(null)
+  const inspectAction = useRef<HTMLButtonElement>(null)
   const [step, setStep] = useState(0)
   const manual = useRef(false)
 
   function selectStep(index: number) {
     manual.current = true
     setStep(index)
+  }
+
+  function chooseStep(index: number, pointerActivated: boolean) {
+    selectStep(index)
+    if (reality !== "field" || index !== 3 || !pointerActivated || !window.matchMedia("(max-width: 767px)").matches) return
+    requestAnimationFrame(() => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      inspectAction.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "instant" : "smooth" })
+    })
   }
 
   useEffect(() => {
@@ -137,7 +147,7 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
       <div ref={deck} className="operating-desk">
         <ol className="operating-steps" aria-label="Operating method">
           {approachContent.steps.map((item,i)=><li key={item.num} data-state={i===step?"current":i<step?"filed":"next"}>
-            <button aria-pressed={i===step} aria-controls="method-record" onClick={()=>selectStep(i)}><span>{item.num}</span><strong>{reality==="field"?fieldLabels[i]:reality==="systems"?systemLabels[i]:item.name.toLowerCase()}</strong><i aria-hidden="true">{i<step?"✓":"↗"}</i></button>
+            <button aria-pressed={i===step} aria-controls="method-record" onClick={event=>chooseStep(i, event.detail > 0)}><span>{item.num}</span><strong>{reality==="field"?fieldLabels[i]:reality==="systems"?systemLabels[i]:item.name.toLowerCase()}</strong><i aria-hidden="true">{i<step?"✓":"↗"}</i></button>
           </li>)}
         </ol>
         <div className="method-file">
@@ -146,7 +156,7 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
               <p className="sheet-mono">{reality === "systems" ? "Kitchen dependency" : reality === "field" ? "Field markup" : "Kitchen remodel"} <span>{recordMark}</span></p>
               <RecordDrawing key={reality + step} step={step} reality={reality} />
               <h3>{title}</h3><p>{description}</p>
-              <button className="proof-link" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect(step) }}>{record.link} <span aria-hidden="true">↗</span></button>
+              <button ref={inspectAction} className="proof-link" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect(step) }}>{record.link} <span aria-hidden="true">↗</span></button>
               <div className="record-register" role="group" aria-label="Select method record">
                 {records.map((entry, index) => <button type="button" key={entry.label}
                   aria-label={`Step ${index + 1}: ${entry.label}`} aria-pressed={index === step}

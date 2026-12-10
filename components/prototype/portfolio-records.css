@@ -65,6 +65,9 @@
 .method-record .proof-link span { color: inherit; }
 @media (max-width: 767px) {
   .project-sheet[data-case] { border-inline-start: 0; border-block-start: 3px solid var(--reality-accent); }
+  .method-record[data-method-reality="field"][data-method-step="4"] .proof-link {
+    scroll-margin-bottom: calc(36px + env(safe-area-inset-bottom));
+  }
 }
 .proof-tools { display:flex;align-items:center;justify-content:space-between;border-block-end:1px solid var(--border);padding-inline:clamp(1.25rem,3vw,2.5rem); }
 .proof-tools button,.receipt-source summary {min-height:44px;cursor:pointer;font:700 11px/1.4 var(--site-font-mono);text-transform:uppercase;letter-spacing:.04em}
