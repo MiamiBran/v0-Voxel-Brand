@@ -34,7 +34,7 @@
 .cutaway-head { display:flex; justify-content:space-between; align-items:center; padding-left:16px; border-bottom:1px solid var(--border); }
 .cutaway-head button { border-left:1px solid var(--border); min-height:44px; padding-inline:14px; cursor:pointer; text-transform:uppercase; }
 .cutaway-body { padding:clamp(15px,1.6vw,26px); }
-.cutaway-body > .sheet-mono { color:var(--reality-muted); }
+.cutaway-figure > .sheet-mono { color:var(--reality-muted); }
 .cutaway-body h2 { font-size:clamp(36px,3.5vw,62px); line-height:1.02; margin-top:.25rem; }
 .kitchen-art { display:block; width:100%; color:var(--foreground); margin:.5rem 0; }
 .kitchen-guide { stroke:var(--border); fill:none; stroke-width:.7; }

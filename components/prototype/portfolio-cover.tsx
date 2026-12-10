@@ -61,6 +61,10 @@ export function PortfolioCover({onNavigate, onInspect}: {
       if (!drawing) return
       const toolbarBottom = document.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0
       const behavior = window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth"
+      if (window.matchMedia("(min-width: 560px) and (max-width: 900px) and (max-height: 480px) and (orientation: landscape)").matches) {
+        drawing.scrollIntoView({ block: "start", behavior })
+        return
+      }
       if (!window.matchMedia("(max-width:767px)").matches) {
         if (drawing.getBoundingClientRect().top < toolbarBottom) {
           drawing.scrollIntoView({ block: "start", behavior })

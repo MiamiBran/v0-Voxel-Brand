@@ -42,5 +42,29 @@
   .portfolio-cover .signature-statement { font-size: 18px; }
   .portfolio-cover .signature-note { font-size: 12px; }
   .portfolio-cover .cover-colophon { grid-column: 1/-1; }
-  .portfolio-cover[data-cutaway='true'] { display: flex; }
+}
+
+@media (min-width: 560px) and (max-width: 900px) and (max-height: 480px) and (orientation: landscape) {
+  .sheet-section.portfolio-cover[data-cutaway='true'] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .kitchen-section .cutaway-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    align-items: start;
+    padding: 10px 12px;
+  }
+  .cutaway-body > .cutaway-figure { grid-area: 1 / 1 / span 4; }
+  .cutaway-body > :is(.cutaway-tabs, .cutaway-caption, .hood-sequence, .inline-action) { grid-column: 2; }
+  .kitchen-section .cutaway-figure h2 { font-size: clamp(28px, 4.6vw, 40px); }
+  .kitchen-section .kitchen-art:not(.dependency-art) text { font-size: 23px; }
+  .kitchen-section .kitchen-art .cut-line text { font-size: 13px; }
+  .kitchen-section .cutaway-tabs button { padding-inline: 5px; }
+  .kitchen-section .cutaway-caption { margin: 6px 0 2px; min-height: 0; font-size: 14px; line-height: 1.25; }
+  .kitchen-section .hood-sequence { margin-bottom: 0; }
+  .kitchen-section .hood-sequence summary { min-height: 32px; padding-block: 8px; }
+  .kitchen-section .cutaway-body > .inline-action { justify-self: start; min-height: 44px; }
 }

@@ -80,9 +80,11 @@ export function KitchenSection({ constraint, onSelect, onReturn, onInspect }: {
   return <article className="kitchen-section" aria-label="Kitchen section" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();onReturn()}}}>
     <header className="cutaway-head sheet-mono"><span>WTH-01 / Section A–A</span><button ref={back} onClick={onReturn} aria-label="Return to the tower">↶ Tower</button></header>
     <div className="cutaway-body">
-      <p className="sheet-mono">Reconstructed field notes</p>
-      <h2>Kitchen section</h2>
-      <KitchenDrawing key={reality + constraint} dust={constraint === 1}/>
+      <div className="cutaway-figure">
+        <p className="sheet-mono">Reconstructed field notes</p>
+        <h2>Kitchen section</h2>
+        <KitchenDrawing key={reality + constraint} dust={constraint === 1}/>
+      </div>
       <div className="cutaway-tabs" role="group" aria-label="Release constraints">{["Overhead release","Dust conflict"].map((label,i)=><button key={label} onClick={()=>onSelect(i)} aria-pressed={i===constraint}>{label}</button>)}</div>
       <p className="cutaway-caption" aria-live="polite">{captions[reality][constraint]}</p>
       <details className="hood-sequence"><summary>Hood sequence <span>/ 08</span></summary><ol>{stages.map(label=><li key={label}>{label}</li>)}</ol></details>
