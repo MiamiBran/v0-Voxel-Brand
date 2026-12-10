@@ -286,6 +286,30 @@ function WorkProofPreview({ id, reality }: { id: string; reality: "plan" | "fiel
   )
 }
 
+function OverheadSequence({ field }: { field: boolean }) {
+  const fieldHold = 2
+  const steps = plates["WTH-01"].nodes.map((label, index) =>
+    index === fieldHold ? "Light test and first wrap inspection" : label
+  )
+
+  return (
+    <div className="overhead-sequence">
+      <svg viewBox="0 25 420 73" role="img" aria-label="Kitchen hood and ductwork beneath the overhead deck">
+        <path d={cross(10, 35, 3) + cross(410, 35, 3)} fill="none" stroke="currentColor" opacity=".45" />
+        <ProofDetail id="WTH-01" reality={field ? "field" : "plan"} />
+      </svg>
+      <ol role="list" aria-label="Overhead steps before floor release">
+        {steps.map((label, index) => (
+          <li key={label}>
+            <span className="overhead-sequence__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <span>{field && index === fieldHold ? <mark>{label}</mark> : label}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boolean; caption?: string }) {
   const [inset, setInset] = useState(false)
   const { reality } = useReality()
@@ -300,7 +324,7 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
     return { x: column === 0 ? 29 : 231, y: 114 + (plate.nodes.length <= 3 ? i : Math.floor(i / 2)) * 38 }
   })
   const h = pts[pts.length - 1].y + 34
-  const issue = id === "WTH-01" ? 2 : id === "TRUE-02" ? 3 : 0
+  const issue = id === "TRUE-02" ? 3 : 0
   return (
     <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={caption ? caption + " · " + plate.name : plate.name}>
       {!preview && <figcaption>
@@ -313,6 +337,8 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
       </div>}
       {hasDetail && inset ? <LinkedDetail id={id} systems={systems} field={field} /> : systems ? (
         <StateDiagram id={id} name={plate.name} nodes={plate.nodes} />
+      ) : id === "WTH-01" ? (
+        <OverheadSequence field={field} />
       ) : (
         <svg viewBox={`0 0 420 ${h}`} role="img" aria-label={plate.name}>
           <g fill="none" stroke="currentColor" strokeWidth=".75" opacity=".45">
@@ -369,7 +395,7 @@ function ProofPlateDrawing({ id, preview, caption }: { id: string; preview?: boo
         {inset && id === "TRUE-02" ? <><span>Local test · SharedExpense.t.sol</span><code className="proof-test-name">testLargeExpenseWaitsForMajorityApprovalThenSettles()</code></>
           : inset && id === "WTH-01" ? "C-02 · Reconstructed from private field notes."
           : field && id === "WTH-01"
-          ? "Clear the wrap inspection before scheduling the second wrap."
+          ? "Hold the second wrap until the light test and first wrap inspection are clear."
           : field && id === "TRUE-02"
             ? "Local Foundry run · December 10, 2026. All 47 tests passed across five suites."
             : plate.note}
