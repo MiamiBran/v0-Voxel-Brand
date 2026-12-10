@@ -10,10 +10,13 @@
 .signature-kicker { display: flex; gap: 12px; align-items: center; color: var(--reality-muted); font-size: clamp(9px,.8vw,12px); }
 .signature-kicker span { color: var(--work-ink); font-size: 21px; line-height: 1; }
 .cover-signature h1 { font-size: clamp(6.2rem,10.2vw,12.4rem); line-height: .81; margin: clamp(27px,3.4vw,62px) 0 30px; }
-.cover-signature h1 em { display:inline-block; padding-left:.17em; }
-.cover-signature h1 em span { color: var(--work-ink); }
+.cover-signature h1 .signature-surname { display:inline-block; padding-left:.02em; }
+.cover-signature h1 .signature-surname span { color: var(--work-ink); }
+[data-reality='plan'] .cover-signature h1 {
+  font: 620 clamp(4.3rem,8.55vw,10rem)/.86 var(--site-font-sans);
+  letter-spacing: -.075em;
+}
 [data-reality='field'] .cover-signature h1, [data-reality='systems'] .cover-signature h1 { font-size: clamp(4.2rem,7.85vw,9rem); line-height: .85; }
-[data-reality='field'] .cover-signature h1 em, [data-reality='systems'] .cover-signature h1 em { font-style: normal; padding-left: .02em; }
 .signature-statement { font-size: clamp(21px,2vw,34px); line-height: 1.12; letter-spacing: -.045em; }
 .signature-note { margin: .7rem 0 1.25rem; max-width: 39ch; line-height: 1.5; font-size: clamp(15px,1.09vw,18px); color: var(--reality-muted); }
 .section-opener { display: inline-flex; align-items: center; gap: .7rem; padding: 3px 3px 3px 0; min-height:44px; font: 700 11px/1.3 var(--site-font-mono); text-transform: uppercase; text-align:left; cursor:pointer; }
@@ -92,9 +95,9 @@
   .signature-kicker {font-size:9px;gap:8px;}
   .cover-signature h1 {font-size:clamp(62px,15.8vw,108px); line-height:.88; margin:18px 0 10px; }
   .cover-signature h1 br {display:none;}
-  .cover-signature h1 em {padding-left:.13em;}
+  .cover-signature h1 .signature-surname {padding-left:.12em;}
+  [data-reality='plan'] .cover-signature h1 {font-size:clamp(35px,10.6vw,80px); line-height:.99;}
   [data-reality='field'] .cover-signature h1,[data-reality='systems'] .cover-signature h1 {font-size:clamp(32px,9.7vw,72px); line-height:1; }
-  [data-reality='field'] .cover-signature h1 em,[data-reality='systems'] .cover-signature h1 em {padding-left:.16em;}
   .signature-statement {font-size:21px;}
   .signature-note {font-size:14px;line-height:1.4; margin:6px 0; max-width:54ch;}
   .section-opener {font-size:10px;}

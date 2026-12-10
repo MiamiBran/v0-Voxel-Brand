@@ -14,13 +14,6 @@ export function RealityDivider({ number }: { number: 1 | 2 | 3 | 4 }) {
     <div className="reality-divider" data-divider={reality} aria-hidden="true">
       <b>{String(number).padStart(2, "0")}</b>
       <i />
-      {reality === "plan" ? (
-        <span>DRAWING {number} OF 4</span>
-      ) : reality === "field" ? (
-        <span>FIELD SHEET / {number}</span>
-      ) : (
-        <span>SECTION [{String(number).padStart(2, "0")}]</span>
-      )}
     </div>
   )
 }
@@ -258,7 +251,7 @@ function LinkedDetail({ id, systems, field }: { id: string; systems: boolean; fi
   </div>
 }
 
-function ProofPlateDrawing({ id }: { id: string }) {
+function ProofPlateDrawing({ id, preview }: { id: string; preview?: boolean }) {
   const [inset, setInset] = useState(false)
   const { reality } = useReality()
   const plate = plates[id]
@@ -274,11 +267,11 @@ function ProofPlateDrawing({ id }: { id: string }) {
   const issue = id === "WTH-01" ? 2 : id === "TRUE-02" ? 3 : 0
   return (
     <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={plate.name}>
-      <figcaption>
+      {!preview && <figcaption>
         <b>{id}</b>
         <span>{field ? "FIELD MARKUP" : systems ? "DEPENDENCY VIEW" : "DRAWING REGISTER"}</span>
-      </figcaption>
-      {hasDetail && <div className="proof-view-picker" role="group" aria-label={plate.name + " drawings"}>
+      </figcaption>}
+      {hasDetail && !preview && <div className="proof-view-picker" role="group" aria-label={plate.name + " drawings"}>
         <button type="button" aria-pressed={!inset} onClick={() => setInset(false)}>{id === "WTH-01" ? "Overhead sequence" : "Contract map"}</button>
         <button type="button" aria-pressed={inset} onClick={() => setInset(true)}>{id === "WTH-01" ? "Dust exclusion" : "Expense approval"}</button>
       </div>}
@@ -350,6 +343,6 @@ function ProofPlateDrawing({ id }: { id: string }) {
 }
 
 
-export function RealityProofPlate({ id }: { id: string }) {
-  return <ProofPlateDrawing key={id} id={id} />
+export function RealityProofPlate({ id, preview }: { id: string; preview?: boolean }) {
+  return <ProofPlateDrawing key={id} id={id} preview={preview} />
 }

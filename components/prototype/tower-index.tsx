@@ -22,9 +22,7 @@ const initial = floors.map((floor,i) => {
   return {drawing, hit:hull(outlines[i].map(point)).map(p => p.join(",")).join(" ")}
 })
 
-const overprint = [
-  ["Kitchen","Release"], ["Field","Sequence"], ["Field","Practice"], ["Role","Inquiries"],
-] as const
+const overprint = ["Kitchen", "Sequence", "Practice", "Contact"] as const
 
 const legend = {
   plan: "Measured axonometric",
@@ -252,7 +250,7 @@ export function TowerIndex({ onPreview, onSelect }: TowerIndexProps) {
     </figcaption>
     <div className="tower-stage">
       {active!==null && <div className="tower-overprint" aria-hidden="true" key={active}>
-        <span>{overprint[active][0]}</span><span>{overprint[active][1]}</span>
+        <span>{overprint[active]}</span>
       </div>}
       <canvas ref={canvas} width="600" height="465" aria-hidden="true"/>
       <svg className="tower-picking" viewBox="0 0 600 465" aria-hidden="true" onPointerDown={pointerDown}

@@ -18,6 +18,54 @@
 .contact-invitation .inline-action {display:inline-flex; align-items:center;min-height:44px;text-underline-offset:3px;text-decoration:underline}
 .project-sheet[open] { grid-template-rows:auto auto minmax(0,1fr); }
 .project-sheet::backdrop { background:rgb(10 18 20 / 65%); }
+.project-sheet[data-case] { border-inline-start: 3px solid var(--reality-accent); }
+.project-sheet[data-case] .project-sheet__head {
+  padding-bottom: .65rem;
+  border-bottom: 0;
+}
+.project-sheet[data-case] .project-sheet__head h2 { font: 650 clamp(25px, 4vw, 51px)/1.05 var(--site-font-sans); letter-spacing: -.058em; }
+.project-sheet[data-case] .project-sheet__eyebrow { color: var(--reality-muted); }
+.project-sheet[data-case] .proof-tools { border-block: 1px solid var(--border); background: var(--background); }
+.case-lead {
+  max-width: 36ch;
+  margin-block: 0 clamp(16px, 2.5vw, 29px);
+  font-size: clamp(18px, 2vw, 26px);
+  line-height: 1.25;
+  letter-spacing: -.035em;
+}
+.reality-sheet[data-reality="plan"] #work :is(.chapter-title, .case-button h3) {
+  font-family: var(--site-font-sans);
+  font-weight: 620;
+  letter-spacing: -.06em;
+}
+.reality-sheet[data-reality="plan"] #work .chapter-title { font-size: clamp(43px, 5.6vw, 90px); }
+.reality-sheet[data-reality="plan"] #work .case-button h3 { font-size: clamp(29px, 3.2vw, 49px); }
+.case-receipt p {
+  display: grid;
+  grid-template-columns: minmax(78px, .8fr) 2.2fr;
+  gap: 14px;
+}
+.case-receipt .inline-action { margin-block-start: 8px; padding-inline: 13px; border: 1px solid currentColor; }
+.case-receipt .inline-action:hover { background: var(--secondary); }
+#work .proof-workbench .reality-proof-plate { border: 0; }
+#work .proof-workbench .reality-proof-plate > p { color: var(--reality-muted); }
+.method-record .proof-link {
+  display: inline-flex;
+  justify-content: start;
+  width: auto;
+  max-width: 100%;
+  gap: 10px;
+  padding-inline: 0;
+  margin-top: 6px;
+  text-align: left;
+  border-top: 0;
+  color: var(--reality-accent);
+}
+.method-record .proof-link:hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
+.method-record .proof-link span { color: inherit; }
+@media (max-width: 767px) {
+  .project-sheet[data-case] { border-inline-start: 0; border-block-start: 3px solid var(--reality-accent); }
+}
 .proof-tools { display:flex;align-items:center;justify-content:space-between;border-block-end:1px solid var(--border);padding-inline:clamp(1.25rem,3vw,2.5rem); }
 .proof-tools button,.receipt-source summary {min-height:44px;cursor:pointer;font:700 11px/1.4 var(--site-font-mono);text-transform:uppercase;letter-spacing:.04em}
 .proof-tools button:hover {text-decoration:underline}

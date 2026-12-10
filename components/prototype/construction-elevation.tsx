@@ -76,8 +76,8 @@ function RoofProfile({ x, y, bays, bay, index, pattern, systems }: {
 function DimensionString() {
   return (
     <g className="erection-dim" stroke="currentColor" fill="none" strokeWidth=".8">
-      <path className="dimension-ink" pathLength="1" d="M606 156v-16m0 6h108m0 -6v21M603 149l6 -6m102 6l6 -6" />
-      <text x="662" y="139" textAnchor="middle" fill="currentColor" stroke="none">6 BAYS</text>
+      <path className="dimension-ink" pathLength="1" d="M642 161v-19m0 5h36m0 -5v19M639 150l6 -6m30 6l6 -6"/>
+      <text x="660" y="139" textAnchor="middle" fill="currentColor" stroke="none">48′–0″</text>
     </g>
   )
 }
@@ -93,15 +93,15 @@ function Hoist() {
           <path d="M0 3q-2 6 2 4" strokeWidth="1.5" />
         </g>
         <g className="erection-pick">
-          <path className="erection-slings" d="M-20 13l20 -9 20 9" />
-          <path d="M-27 13h54v2h-2v2h2v2h-54v-2h2v-2h-2z" fill="var(--reality-accent)" stroke="currentColor" strokeWidth="1"/>
+          <path className="erection-slings" d="M-14 13l14 -9 14 9" />
+          <path d="M-18 13h36v2h-2v2h2v2h-36v-2h2v-2h-2z" fill="var(--reality-accent)" stroke="currentColor" strokeWidth="1"/>
         </g>
       </g>
     </g>
   )
 }
 
-export function ConstructionElevation({ systems }: { systems: boolean }) {
+export function ConstructionElevation({ systems, erection = false }: { systems: boolean; erection?: boolean }) {
   const prefix = useId().replace(/:/g, "")
   const yBase = 226
   const floorHeight = 19
@@ -115,7 +115,9 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
       aria-label={
         systems
           ? "X-ray structural frames across the construction horizon"
-          : "Dithered drawing of the construction horizon in elevation"
+          : erection
+            ? "Illustrative construction elevation. The crane sets a beam across a 48-foot opening in the unfinished frame."
+            : "Dithered drawing of the construction horizon in elevation"
       }
     >
       <defs>
@@ -157,34 +159,31 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
           <path key={i} d={`M${562 + i * 10} 49l5 -7l5 7`} strokeWidth=".9" />
         ))}
         <path d="M689 53h12v14h-12zM742 39h21v13h-21z" fill={`url(#${prefix}-dots-10)`} />
-        {!systems && <Hoist />}
       </g>
       {blocks.map(({ x, bays, floors, bay }, i) => {
         const w = bays * bay,
           y = yBase - floors * floorHeight
+        const openFrame = erection && i === 6
+        const cladding = `url(#${prefix}-dots-${i % 3 === 0 ? 6 : 3})`
         return (
           <g key={x} className="horizon-building" stroke="currentColor" fill="none"
             style={{ "--build-delay": `${Math.abs(i - 6) * 0.12}s` } as CSSProperties}>
             {!systems && (
-              <rect
-                className="elevation-cladding"
-                x={x}
-                y={y}
-                width={w}
-                height={yBase - y}
-                fill={`url(#${prefix}-dots-${i % 3 === 0 ? 6 : 3})`}
-                opacity=".55"
-              />
+              <path className="elevation-cladding"
+                d={openFrame ? "M606 169h36v19h36v-19h36v57H606Z" : `M${x} ${y}h${w}V${yBase}H${x}Z`}
+                stroke="none" fill={cladding} opacity=".55"/>
             )}
             {Array.from({ length: floors + 1 }, (_, f) => {
               const yy = yBase - f * floorHeight
+              // The erection lift fills this opening at the top of the highlighted frame.
+              const roofRun = openFrame && f === floors ? "h38m36 0h38" : `h${w + 4}`
               return (
                 <Fragment key={f}>
-                  <path className="elevation-slab" pathLength="1" d={`M${x - 2} ${yy}h${w + 4}`} strokeWidth={systems ? 1.2 : 2.1} />
-                  {f > 0 && <path className="elevation-slab" pathLength="1" d={`M${x - 2} ${yy + 3.5}h${w + 4}`} strokeWidth=".8" />}
+                  <path className="elevation-slab" pathLength="1" d={`M${x - 2} ${yy}${roofRun}`} strokeWidth={systems ? 1.2 : 2.1} />
+                  {f > 0 && <path className="elevation-slab" pathLength="1" d={`M${x - 2} ${yy + 3.5}${roofRun}`} strokeWidth=".8" />}
                   {Array.from({ length: bays }, (_, c) => {
                     const xx = x + c * bay
-                    if (f === floors) return null
+                    if (f === floors || (openFrame && f === floors - 1 && (c === 2 || c === 3))) return null
                     if (!systems && i === 7 && f >= floors - 2) {
                       return (c + f) % 2 === 0
                         ? <path key={c} className="elevation-slab" pathLength="1"
@@ -226,7 +225,7 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
               <path
                 key={c}
                 className="elevation-column" pathLength="1"
-                d={`M${x + c * bay} ${yBase}V${y - (i === 7 ? 5 : 0)}`}
+                d={`M${x + c * bay} ${yBase}V${openFrame && c === 3 ? y + floorHeight : y - (i === 7 ? 5 : 0)}`}
                 strokeWidth={systems ? 1 : 1.6}
               />
             ))}
@@ -235,7 +234,8 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
           </g>
         )
       })}
-      {systems ? <LoadPath /> : <DimensionString />}
+      {systems && <LoadPath />}
+      {erection && <g fill="none" stroke="currentColor"><Hoist /><DimensionString /></g>}
       <path d="M0 226h1280" stroke="currentColor" strokeWidth="1.8" />
       <rect x="0" y="228" width="1280" height="9" fill={`url(#${prefix}-dots-3)`} opacity=".68" />
       {Array.from({ length: 33 }, (_, i) => (

@@ -14,6 +14,7 @@ import type { RealitySwitchHandler } from "./reality-provider"
 
 type ProjectSheetProps = {
   open: boolean
+  caseRecord?: boolean
   onClose: () => void
   title: string
   eyebrow?: string
@@ -27,7 +28,7 @@ type ProjectSheetProps = {
 const mobileViewport = "(max-width: 767px)"
 const swipeDistance = 72
 
-export function ProjectSheet({ open, onClose, title, eyebrow, children, onOpenIndex, onCycleReality, reality, focusTarget }: ProjectSheetProps) {
+export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, children, onOpenIndex, onCycleReality, reality, focusTarget }: ProjectSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const gripStart = useRef<{ id: number; y: number } | null>(null)
   const contentStart = useRef<{ x: number; y: number } | null>(null)
@@ -141,6 +142,7 @@ export function ProjectSheet({ open, onClose, title, eyebrow, children, onOpenIn
       ref={dialogRef}
       id="project-sheet"
       className="project-sheet"
+      data-case={caseRecord || undefined}
       aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose() }}
       onPointerDown={(event) => { startedOutside.current = isBackdrop(event) }}

@@ -135,17 +135,17 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
                 }}
                 onMouseEnter={() => {if (!expanded) setWorkId(item.id)}} onFocus={() => {if (!expanded) setWorkId(item.id)}}>
                 <h3>{item.title}</h3><p>{projectNotes[item.id].summary}</p>
-                <span className="inline-action">{!phoneLayout && expanded === item.id ? "Fold case" : "Open case"} <i aria-hidden="true">{expanded === item.id ? "−" : "↗"}</i></span>
+                <span className="inline-action">{phoneLayout ? "Open case" : expanded === item.id ? "Close summary" : "Read summary"} <i aria-hidden="true">{phoneLayout ? "↗" : expanded === item.id ? "−" : "+"}</i></span>
               </button>
               <div className="case-fold" id={"case-detail-"+item.id} aria-hidden={expanded!==item.id} inert={expanded!==item.id} data-open={expanded===item.id}>
                 <div><div className="case-receipt">
                   {projectNotes[item.id].records.slice(0,2).map(([key,value])=><p key={key}><b className="sheet-mono">{key}</b>{value}</p>)}
-                  <button className="inline-action" aria-haspopup="dialog" onClick={e=>{rememberOpener(e);inspect(item.id, `[data-panel="${item.id}"] .case-receipt button`)}}>Inspect full record ↗</button>
+                  <button className="inline-action" aria-haspopup="dialog" onClick={e=>{rememberOpener(e);inspect(item.id, `[data-panel="${item.id}"] .case-receipt button`)}}>Open case ↗</button>
                 </div></div>
               </div>
             </DraftingPanel>)}
           </div>
-          <ProofWorkbench sheet="F1" id={workId} onInspect={() => inspect(workId, '[data-panel="F1-workbench"] .proof-link')} />
+          <ProofWorkbench sheet="F1" id={workId} />
         </div>
       </section>
       <OperatingSequence evidenceStep={evidenceStep} onInspect={step => inspect("WTH-01", methodProofOpener, step)} />
@@ -198,12 +198,13 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
       </section>
     </main>
     <DitheredVoxelFooter movedCount={movedCount} onResetGrid={reset} onNavigate={goTo} onHoverTag={() => {}} />
-    <ProjectSheet open={Boolean(inspected)} title={compare ? "Two ways to release work" : project?.title ?? lab?.title ?? "Proof plate"}
+    <ProjectSheet open={Boolean(inspected)} caseRecord={Boolean(project)} title={compare ? "Two ways to release work" : project?.title ?? lab?.title ?? "Proof plate"}
       eyebrow={compare ? "Compare / Win the Handoff + Truemate" : (inspected ?? "") + " / " + (project?.classification ?? lab?.classification ?? "")}
       onClose={closeRecord} onOpenIndex={onOpenIndex} reality={reality} onCycleReality={cycleReality}
       focusTarget={evidenceStep >= 0 ? "record-" + evidenceSteps[evidenceStep] : undefined}>
       {inspected && <>
         {compare && <p className="compare-intro">What releases the next step? In the kitchen, the overhead inspection chain clears floor access. In Truemate, a majority approval releases a shared expense.</p>}
+        {project && !compare && <p className="case-lead">{project.id === "WTH-01" ? "Floor access depends on completing the overhead inspection sequence." : "A large shared expense stays pending until a majority approves."}</p>}
         <RealityProofPlate id={inspected} />
         {project && <div className="plate-compare">
           <button className="inline-action" type="button" aria-expanded={compare} aria-controls="other-proof"

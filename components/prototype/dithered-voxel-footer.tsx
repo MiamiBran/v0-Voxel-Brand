@@ -204,7 +204,7 @@ function drawMaterialBundle(ctx: CanvasRenderingContext2D, x: number, y: number,
 }
 
 const sheetNotes = {
-  plan: { drawing: "E–04 / South elevation", replay: "Replay beam set" },
+  plan: { drawing: "E–04 / South elevation", replay: "Replay steel placement" },
   field: { drawing: "F–04 / Staging bay", replay: "Replay delivery" },
   systems: { drawing: "S–04 / Load path", replay: "Retrace load path" },
 }
@@ -224,6 +224,8 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
   const [visible, setVisible] = useState(false)
   const [seated, setSeated] = useState(false)
   const [entry, setEntry] = useState(0)
+  const fieldTime = useRef(0)
+  const fieldActive = useRef(false)
   const pointerRef = useRef({ nx: 0.5, ny: 0.65, active: false })
   const inspectionStatusRef = useRef(inspectionStatus)
   const redrawRef = useRef<(() => void) | null>(null)
@@ -241,7 +243,10 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
     const horizon = horizonRef.current
     if (!horizon) return
     let inView = false
-    const update = () => setVisible(inView && !document.hidden)
+    const update = () => {
+      fieldActive.current = inView && !document.hidden
+      setVisible(fieldActive.current)
+    }
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.intersectionRatio >= 0.24 && !inView) {
         inView = true
@@ -249,6 +254,7 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       }
       if (!entry.isIntersecting && inView) {
         inView = false
+        fieldTime.current = 0
         setSeated(false)
       }
       update()
@@ -301,26 +307,32 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
     })
     let rafId = 0
     let lastTime = performance.now()
-    let elapsed = 0
     let delivered = false
+    const pickupAt = 2.15
+    const deliveryEnd = 7.35
+    const seatedAt = pickupAt + (deliveryEnd - pickupAt) * (0.89 - 0.16) / 0.84
 
     const render = (now: number) => {
       rafId = 0
-      const frameInterval = delivered ? 1000 / 16 : 1000 / 24
+      if (!fieldActive.current) return
+      const frameInterval = 1000 / (fieldTime.current > 11 ? 12 : delivered ? 18 : 24)
       if (!reducedMotion && now - lastTime < frameInterval) {
         rafId = requestAnimationFrame(render)
         return
       }
-      elapsed += Math.min(0.15, Math.max(0, now - lastTime) / 1000)
+      fieldTime.current += Math.min(0.15, Math.max(0, now - lastTime) / 1000)
+      if (reducedMotion) fieldTime.current = Math.max(11, fieldTime.current)
       lastTime = now
-      const tSec = reducedMotion ? 6 : elapsed
-      const p = reducedMotion ? 1 : clamp(elapsed / 5.6, 0, 1)
-      const isSeatedNow = p >= 0.89
-      if (delivered !== isSeatedNow || elapsed <= 0.15) {
+      const tSec = fieldTime.current
+      const p = tSec < pickupAt
+        ? 0.16 * tSec / pickupAt
+        : 0.16 + 0.84 * clamp((tSec - pickupAt) / (deliveryEnd - pickupAt), 0, 1)
+      const isSeatedNow = tSec >= seatedAt
+      if (delivered !== isSeatedNow) {
         delivered = isSeatedNow
         setSeated(delivered)
       }
-      const inkTime = reducedMotion ? 2 : elapsed - 5.6 * 0.89
+      const inkTime = tSec - seatedAt
       const highlight = isSeatedNow ? clamp(inkTime / 0.9, 0, 1) : 0
 
       /* =====================================================================
@@ -439,9 +451,17 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
         sctx.stroke()
       }
 
+      /* Two bearing plates carry the new roof steel above the existing deck. */
+      const beamSeatX = bldgX + 58
+      const beamSeatY = bldgTop - 19
+      for (const x of [beamSeatX - 21, beamSeatX + 21]) {
+        sctx.fillStyle = "#282828"
+        sctx.fillRect(x - 1.8, beamSeatY, 3.6, bldgTop - beamSeatY)
+        sctx.fillRect(x - 4.5, beamSeatY, 9, 2.5)
+      }
+
       /* =====================================================================
-         3. TOWER CRANE — COUNTER-ROTATING (Right -> Left as scroll progresses,
-            plus constant subtle idle slew breathing & I-beam pendulum sway)
+         3. TOWER CRANE — lift from the yard, slew to the frame, seat the steel
       ===================================================================== */
       const craneX = 356
       const craneTopY = 58
@@ -472,9 +492,13 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       sctx.fillStyle = "#d6d6d6"
       sctx.fillRect(craneX - 11, craneTopY + 28, 6, 7)
 
-      // Project the crane's yaw into this side elevation as the delivery travels beneath it.
-      const idleCraneBreath = reducedMotion ? 0 : Math.sin(tSec * 0.55) * 0.065
-      const slewAngle = 0.22 + easeInOutCubic(p) * 2.28 + idleCraneBreath
+      const craneReach = 106
+      const liftStart = 0.5
+      const beamSetAt = 6.65
+      const slew = easeInOutCubic((tSec - 1.75) / 3.8)
+      const seatAngle = Math.acos((beamSeatX - craneX) / craneReach)
+      const emptyReturn = reducedMotion ? 0 : (1 - Math.cos(Math.max(0, tSec - 8.1) * 0.66)) / 2
+      const slewAngle = 2.48 + (seatAngle - 2.48) * slew + 0.86 * emptyReturn
       const jibDir = Math.cos(slewAngle)
       const jibLen = 158 * jibDir
       const counterLen = -56 * jibDir
@@ -540,14 +564,16 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       sctx.lineTo(cwX + 3, jibY + 10)
       sctx.stroke()
 
-      /* Trolley + Hoist Cable + Suspended Steel I-Beam with continuous ambient pendulum sway */
-      const trolleyFrac = 0.62 + Math.sin(tSec * 0.35) * 0.025
-      const trolleyX = craneX + jibLen * trolleyFrac
+      /* Keep the suspended beam registered to the bearing plates as the sling goes slack. */
+      const trolleyX = craneX + craneReach * jibDir
       const trolleyY = jibY + 3
-      const cableLen = 36 + easeInOutCubic(p) * 18
-      const pendulumSway = reducedMotion ? 0 : Math.sin(tSec * 1.15) * 3.8 + Math.sin(tSec * 0.42) * 1.6
+      const craneLift = easeInOutCubic((tSec - liftStart) / 1.45)
+      const craneLower = easeInOutCubic((tSec - 5.3) / (beamSetAt - 5.3))
+      const craneRetract = easeInOutCubic((tSec - beamSetAt) / 1.3)
+      const pendulumSway = reducedMotion ? 0 : Math.sin(tSec * 1.65) * 3.3 * (1 - craneLower)
       const hookX = trolleyX + pendulumSway
-      const hookY = trolleyY + cableLen
+      const hookY = 154 - 58 * craneLift + (beamSeatY - 8 - 15 - 96) * craneLower - 11 * craneRetract
+      const craneLoaded = tSec < beamSetAt
 
       /* Trolley carriage */
       sctx.fillStyle = "#181818"
@@ -566,19 +592,21 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       /* Hook block & rigging slings */
       sctx.fillStyle = "#161616"
       sctx.fillRect(hookX - 3, hookY, 6, 6)
-      const beamY = hookY + 15
-      const beamHalfW = Math.max(14, 24 * Math.abs(jibDir) + 8)
-      sctx.strokeStyle = "#2a2a2a"
-      sctx.beginPath()
-      sctx.moveTo(hookX, hookY + 6)
-      sctx.lineTo(hookX - beamHalfW * 0.65, beamY)
-      sctx.moveTo(hookX, hookY + 6)
-      sctx.lineTo(hookX + beamHalfW * 0.65, beamY)
-      sctx.stroke()
+      const beamY = craneLoaded ? hookY + 15 : beamSeatY - 8
+      const beamHalfW = 27
+      if (craneLoaded) {
+        sctx.strokeStyle = "#2a2a2a"
+        sctx.beginPath()
+        sctx.moveTo(hookX, hookY + 6)
+        sctx.lineTo(hookX - beamHalfW * 0.65, beamY)
+        sctx.moveTo(hookX, hookY + 6)
+        sctx.lineTo(hookX + beamHalfW * 0.65, beamY)
+        sctx.stroke()
+      }
 
-      /* Suspended steel I-beam */
+      /* One I-beam stays in place after the crane releases it. */
       sctx.save()
-      sctx.translate(hookX, beamY)
+      sctx.translate(craneLoaded ? hookX : beamSeatX, beamY)
       sctx.rotate(pendulumSway * 0.012)
       sctx.fillStyle = "#1b1b1b"
       sctx.fillRect(-beamHalfW, 0, beamHalfW * 2, 2.5)
@@ -695,8 +723,9 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       const lower = easeInOutCubic((p - 0.66) / 0.23)
       const withdraw = easeInOutCubic((p - 0.89) / 0.11)
       const idleEngine = reducedMotion ? 0 : Math.sin(tSec * 14) * 0.25
-      const machineX = 10 + 40 * approach + 126 * traverse - 26 * withdraw
-      const wheelRot = (machineX - 10) / 15
+      const backOut = easeInOutCubic((tSec - deliveryEnd - 0.25) / 3.25)
+      const machineX = -148 + 198 * approach + 126 * traverse - 26 * withdraw - 112 * backOut
+      const wheelRot = (machineX - 50) / 15
       const chassisY = groundY - 26 + idleEngine
 
       /* Soft ground shadow beneath telehandler */
@@ -776,8 +805,8 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       /* Telescopic Boom + Hydraulic Lift Cylinder */
       const boomPivotX = machineX + 20
       const boomPivotY = chassisY - 10
-      const boomAngle = 0.285 - lift * 0.78 + lower * 0.535
-      const boomLen = 78 + lower * 22
+      const boomAngle = 0.285 - lift * 0.78 + lower * 0.535 + backOut * 0.245
+      const boomLen = 78 + (lower - backOut) * 22
       const boomTipX = boomPivotX + Math.cos(boomAngle) * boomLen
       const boomTipY = boomPivotY + Math.sin(boomAngle) * boomLen
 
@@ -975,7 +1004,7 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       ctx.imageSmoothingEnabled=false
       ctx.clearRect(0,0,canvas.width,canvas.height)
       ctx.drawImage(surface,0,0,canvas.width,canvas.height)
-      if (!reducedMotion && elapsed < 7.2) rafId = requestAnimationFrame(render)
+      if (!reducedMotion) rafId = requestAnimationFrame(render)
     }
 
     const redraw = () => {
@@ -1005,7 +1034,7 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
 
   return (
       <div ref={horizonRef} className="footer-horizon" data-visible={visible} data-delivered={field && seated}>
-        <ConstructionElevation key={entry} systems={reality === "systems"}/>
+        <ConstructionElevation key={entry} systems={reality === "systems"} erection={reality === "plan"}/>
         {field && <>
           <canvas ref={canvasRef} data-horizon="telehandler" className="footer-delivery" aria-label="Dithered telehandler delivering a bundle to the staging bay"
             onPointerMove={e=>{
@@ -1086,7 +1115,6 @@ export function DitheredVoxelFooter({ movedCount, onResetGrid, onNavigate, onHov
     <footer className="reality-footer" data-footer-render={reality}>
       <div className="footer-head">
         <div className="footer-name">
-          <span className="footer-eyebrow">BRANDON BARTLETT / END OF DRAWING SET</span>
           <p>Bartlett Builds<span aria-hidden="true">.</span></p>
         </div>
         <nav aria-label="Footer navigation">

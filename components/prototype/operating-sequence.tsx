@@ -146,13 +146,13 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
               <p className="sheet-mono">{reality === "systems" ? "Kitchen dependency" : reality === "field" ? "Field markup" : "Kitchen remodel"} <span>{recordMark}</span></p>
               <RecordDrawing key={reality + step} step={step} reality={reality} />
               <h3>{title}</h3><p>{description}</p>
+              <button className="proof-link" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect(step) }}>{record.link} <span aria-hidden="true">↗</span></button>
               <div className="record-register" role="group" aria-label="Select method record">
                 {records.map((entry, index) => <button type="button" key={entry.label}
                   aria-label={`Step ${index + 1}: ${entry.label}`} aria-pressed={index === step}
                   onClick={() => selectStep(index)}><i data-ink={index <= step} /></button>)}
               </div>
             </div>
-            <button className="proof-link" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect(step) }}>{record.link} <span aria-hidden="true">↗</span></button>
           </DraftingPanel>
         </div>
       </div>

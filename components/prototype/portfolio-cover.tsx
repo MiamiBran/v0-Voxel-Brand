@@ -47,7 +47,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
   return <section id="top" data-section="HERO" className="sheet-section portfolio-cover" data-cutaway={section}>
     <div className="cover-signature">
       <p className="signature-kicker sheet-mono"><span aria-hidden="true">✛</span> Commercial field operations &amp; systems</p>
-      <h1>Brandon <br/><em>Bartlett<span>.</span></em></h1>
+      <h1>Brandon <br/><span className="signature-surname">Bartlett<span>.</span></span></h1>
       <p className="signature-statement">I make the handoff work.</p>
       <p className="signature-note">I coordinate commercial remodels and build software for shared work. On this kitchen job I defined when the flooring crew could take over.</p>
       <button className="section-opener" onClick={event => section ? closeKitchen() : openKitchen(event.currentTarget)} aria-expanded={section} aria-controls="cover-drawing"><i aria-hidden="true">A</i><span>{section ? "Return to the tower" : "Open the kitchen section"}</span><b aria-hidden="true">↗</b></button>
@@ -57,7 +57,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
       {constraint !== null && <KitchenSection constraint={constraint} onSelect={setConstraint} onInspect={onInspect} onReturn={closeKitchen}/>}
     </div>
     <div className="cover-colophon sheet-mono">
-      <span><i aria-hidden="true" className="register-cross"/>{section ? "Section A–A" : preview === null ? "Four floors / Drawing index" : "F"+(preview+1)+" / "+docket[preview]}</span>
+      <span>{!section && preview !== null && <><i aria-hidden="true" className="register-cross"/>{docket[preview]}</>}</span>
       <a href="#work">Selected work <i aria-hidden="true">↓</i></a>
     </div>
   </section>

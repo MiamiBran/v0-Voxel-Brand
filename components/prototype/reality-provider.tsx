@@ -94,19 +94,19 @@ function RealityBar({ switching, onOpenIndex }: { switching: boolean; onOpenInde
   const { reality, cycleReality } = useReality()
   return (
     <header className="reality-bar">
-      <a className="reality-wordmark" href="#reality-sheet" aria-label="Bartlett Builds, top of sheet">
-        <svg viewBox="0 0 27 27" className="reality-wordmark__symbol" aria-hidden="true" fill="currentColor">
-          <path d="M1 6 13.5 0 26 6l-12.5 6.1zM1 10l12.5 6L26 10v4.3l-12.5 6L1 14.3zM1 18l12.5 6L26 18v3l-12.5 6L1 21z" />
+      <a className="reality-wordmark" href="#reality-sheet" aria-label="Brandon Bartlett, back to cover">
+        <svg viewBox="0 0 32 32" className="reality-wordmark__symbol" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+          <path d="m11 6 5-3 5 3-5 3zM6 13l10-5 10 5-10 5zM3 20l13-6 13 6-13 6z"/>
+          <path d="m2 26 14 6 14-6" stroke="var(--reality-accent)"/>
         </svg>
-        <span className="reality-wordmark__name">Bartlett <span>Builds</span></span>
+        <span className="reality-wordmark__name">Brandon <span>Bartlett</span></span>
       </a>
       <button type="button" className="reality-switch" onClick={cycleReality}
-        aria-label={`Change reality. Current ${LABEL[reality]}. Next ${LABEL[NEXT[reality]]}.`}>
+        aria-label={`Change reality. Current ${LABEL[reality]}.`}>
         <VoxelMark />
         <span className="reality-switch__label">CHANGE REALITY</span>
         <span className="reality-switch__mode" aria-hidden="true">
           <ScrambleLabel label={LABEL[reality]} switching={switching} />
-          <span className="reality-switch__next">→ {LABEL[NEXT[reality]]}</span>
         </span>
       </button>
       <div className="reality-bar__end">

@@ -41,11 +41,9 @@
   position: absolute;
   animation: tower-overprint-in 250ms cubic-bezier(.16,1,.3,1) both;
 }
-.tower-overprint span:first-child { top: 18%; left: 0; color: color-mix(in srgb,var(--floor-ink) 24%,transparent); }
-.tower-overprint span+span {
-  bottom: 20%; right: .02em; color: transparent;
-  -webkit-text-stroke: 1px color-mix(in srgb,var(--floor-ink) 50%,transparent);
-  animation-delay: 45ms; --print-entry: -15px;
+.tower-overprint span {
+  top: 16%; left: 0; color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb,var(--floor-ink) 48%,transparent);
 }
 .tower-instruments { border-top: 1px solid var(--tower-rule); min-height: 38px; justify-content: flex-start; }
 .tower-instruments output { color: var(--reality-muted); margin-left: auto; font-variant-numeric: tabular-nums; }
