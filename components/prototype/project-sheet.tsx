@@ -102,6 +102,16 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     }
   }, [open, focusTarget])
 
+  function saveReadingPosition() {
+    const content = dialogRef.current?.querySelector(".project-sheet__content")
+    if (content) updateProofView({ scrollTop: content.scrollTop })
+  }
+
+  function closeSheet() {
+    saveReadingPosition()
+    onClose()
+  }
+
   function startPull(event: PointerEvent<HTMLElement>) {
     if (!event.isPrimary || event.button !== 0 || !window.matchMedia(mobileViewport).matches) return
     if ((event.target as Element).closest("button")) return
@@ -125,7 +135,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     const dialog = dialogRef.current
     dialog?.removeAttribute("data-pulling")
     if (!dismiss || !caseRecord) dialog?.style.removeProperty("--pull-distance")
-    if (dismiss) onClose()
+    if (dismiss) closeSheet()
   }
 
   // At the top of a plate a downward swipe dismisses it. Further down, the
@@ -145,7 +155,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     const { clientX, clientY } = event.changedTouches[0]
     const dy = clientY - start.y
     if (event.currentTarget.scrollTop <= 0 && dy >= swipeDistance && dy > Math.abs(clientX - start.x) * 1.5) {
-      onClose()
+      closeSheet()
     }
   }
 
@@ -162,10 +172,10 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
       className="project-sheet"
       data-case={caseRecord || undefined}
       aria-labelledby={titleId}
-      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onCancel={(event) => { event.preventDefault(); closeSheet() }}
       onPointerDown={(event) => { startedOutside.current = isBackdrop(event) }}
       onPointerUp={(event) => {
-        if (startedOutside.current && isBackdrop(event)) onClose()
+        if (startedOutside.current && isBackdrop(event)) closeSheet()
         startedOutside.current = false
       }}
     >
@@ -182,15 +192,14 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
           {eyebrow && <p className="project-sheet__eyebrow">{eyebrow}</p>}
           <h2 id={titleId}>{title}</h2>
         </div>
-        <button className="project-sheet__close" type="button" aria-label="Close project sheet" onClick={onClose}>
+        <button className="project-sheet__close" type="button" aria-label="Close project sheet" onClick={closeSheet}>
           <span aria-hidden="true">[×]</span>
         </button>
       </header>
       <nav className="proof-tools" aria-label="Drawing tools">
         <button type="button" onClick={onCycleReality}>Change reality · {reality === "systems" ? "System" : reality}</button>
         <button type="button" aria-haspopup="dialog" onClick={event => {
-          const content = dialogRef.current?.querySelector(".project-sheet__content")
-          if (content) updateProofView({ scrollTop: content.scrollTop })
+          saveReadingPosition()
           event.currentTarget.focus({ preventScroll: true })
           onOpenIndex()
         }}>Drawing index ↗</button>

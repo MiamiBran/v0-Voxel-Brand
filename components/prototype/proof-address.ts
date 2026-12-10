@@ -29,13 +29,14 @@ function subscribe(listener: () => void) {
 
 export function useProofAddress() {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => "")
+  const comparisonOpen = useSyncExternalStore(subscribe, () => readProofView().comparisonOpen === true, () => false)
   const [prefix, slug, step] = hash.split("/")
   const id = prefix === "#record" ? Object.keys(slugById).find(id => slugById[id] === slug) : undefined
-  return { id, step: id === "WTH-01" ? evidenceSteps.indexOf(step) : -1 }
+  return { id, step: id === "WTH-01" ? evidenceSteps.indexOf(step) : -1, comparisonOpen }
 }
 
 export type ProofReturn = { key: string; opener: string; x: number; y: number; width: number }
-type ProofView = { alternatePlates?: Record<string, boolean>; scrollTop?: number }
+type ProofView = { alternatePlates?: Record<string, boolean>; comparisonOpen?: boolean; scrollTop?: number }
 
 export function readProofView(): ProofView {
   return typeof window === "undefined" ? {} : window.history.state?.sheetView ?? {}
@@ -44,6 +45,7 @@ export function readProofView(): ProofView {
 export function updateProofView(view: ProofView) {
   if (!window.location.hash.startsWith("#record/")) return
   window.history.replaceState({ ...window.history.state, sheetView: { ...readProofView(), ...view } }, "")
+  if (view.comparisonOpen !== undefined) window.dispatchEvent(new Event("sheet-address"))
 }
 
 export function moveToAddress(hash: string, opener?: string, replace = false) {

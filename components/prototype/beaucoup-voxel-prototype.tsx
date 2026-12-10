@@ -13,7 +13,7 @@ import { DrawingIndex } from "./drawing-index"
 import { methodProofOpener, OperatingSequence } from "./operating-sequence"
 import { PortfolioCover } from "./portfolio-cover"
 import "../../app/prototype/prototype.css"
-import { evidenceSteps, focusSheetSection, labStudyOpener, moveToAddress, proofAddress, useProofAddress } from "./proof-address"
+import { evidenceSteps, focusSheetSection, labStudyOpener, moveToAddress, proofAddress, updateProofView, useProofAddress } from "./proof-address"
 import { ExpenseRecord, FieldRecord, LabRecord } from "./source-record"
 import "./portfolio-motion.css"
 import "./portfolio-records.css"
@@ -61,7 +61,7 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
   const { reality, cycleReality } = useReality()
   const { movedCount, reset } = useDraftingBoard()
   const phoneLayout = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(mobileLayout).matches, () => false)
-  const { id: inspected, step: evidenceStep } = useProofAddress()
+  const { id: inspected, step: evidenceStep, comparisonOpen } = useProofAddress()
   const project = projects.find(item => item.id === inspected)
   const [workId, setWorkId] = useState(project?.id ?? projects[0].id)
   const [labId, setLabId] = useState(labContent.items[0].id)
@@ -80,7 +80,6 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
     chapters.forEach(chapter => observer.observe(chapter))
     return () => observer.disconnect()
   }, [])
-  const [comparing, setComparing] = useState(false)
   const lab = labContent.items.find(item => item.id === inspected)
   const notes = project ? projectNotes[project.id] : null
   const spec = project && notes ? reality === "systems" ? {headline: notes.systems, items: notes.records} : project[reality] : null
@@ -98,14 +97,12 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
   }
 
   const inspect = (id: string, opener: string, step?: number) => {
-    setComparing(false)
     if (projects.some(p => p.id === id)) setWorkId(id)
     else setLabId(id)
     moveToAddress(proofAddress(id, step), opener)
   }
 
   const closeRecord = () => {
-    setComparing(false)
     if (window.history.state?.sheetRecordOpened) {
       window.history.back()
     } else {
@@ -115,13 +112,13 @@ function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
     }
   }
   const previewAfter = phoneLayout ? workId : projects[projects.length - 1].id
-  const compare = comparing && Boolean(project)
+  const compare = comparisonOpen && Boolean(project)
   const comparisonProject = compare ? projects.find(item => item.id !== inspected) : undefined
 
   function toggleComparison(event: MouseEvent<HTMLButtonElement>) {
     const button = event.currentTarget
     button.focus({ preventScroll: true })
-    setComparing(!compare)
+    updateProofView({ comparisonOpen: !compare })
     if (compare) return
     requestAnimationFrame(() => {
       const pane = button.closest<HTMLElement>(".project-sheet__content")
