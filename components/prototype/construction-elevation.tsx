@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, Fragment } from "react"
+import { useId, Fragment, type CSSProperties } from "react"
 
 // A shared skyline survey. System mode strips the walls back to the frame.
 const blocks = [
@@ -18,6 +18,88 @@ const blocks = [
   { x: 1227, bays: 6, floors: 2, bay: 19 },
 ]
 const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+
+function LoadPath() {
+  // Roof reactions descend through the column, brace and footing of this bay.
+  const route = "M606 169H660V188L642 207V227"
+  return (
+    <g className="section-force" fill="none" stroke="currentColor">
+      <g className="section-load-arrows" strokeWidth="1.4">
+        {[610, 624, 638, 652].map(x => (
+          <path key={x} d={`M${x} 149v14m-3 -4l3 4 3 -4`} />
+        ))}
+      </g>
+      <path className="load-ghost" d={route} strokeWidth="6" opacity=".17" />
+      <path className="load-trace" d={route} pathLength="1" strokeWidth="2.5" />
+      <path className="load-packet" d={route} pathLength="1" strokeWidth="4.5" />
+      <g className="section-footing">
+        <path d="M635 226h14l5 5h-24z" fill="currentColor" />
+        <path d="M635 233l-3 3m9 -3l-3 3m9 -3l-3 3m9 -3l-3 3" />
+      </g>
+      <g className="section-caption">
+        <path d="M614 145l-13 -16h-63" strokeWidth=".9" />
+        <text x="538" y="124" stroke="none" fill="currentColor">ROOF LOAD</text>
+      </g>
+    </g>
+  )
+}
+
+function RoofProfile({ x, y, bays, bay, index, pattern, systems }: {
+  x: number; y: number; bays: number; bay: number; index: number; pattern: string; systems: boolean
+}) {
+  if (index % 3 === 1 && index !== 7) {
+    // North-light fabrication sheds: a glazed vertical face and a sloped roof per pair of bays.
+    return (
+      <g className="roof-profile">
+        {Array.from({ length: Math.floor(bays / 2) }, (_, n) => (
+          <path key={n} d={`M${x + n * 2 * bay} ${y}l${2 * bay} -13v13z`}
+            fill={systems ? "none" : pattern} strokeWidth="1.05" />
+        ))}
+      </g>
+    )
+  }
+  if (index === 5 || index === 7 || index === 8) {
+    const first = x + bay
+    const width = bay * (index === 7 ? 3 : 2)
+    const rise = index === 7 ? 24 : 11
+    return (
+      <g className="roof-profile" strokeWidth="1.05">
+        <path d={`M${first} ${y}v-${rise}h${width}v${rise}m-${bay} 0v-${rise}`} />
+        <path d={`M${first} ${y}l${bay} -${rise}l${bay} ${rise}`} />
+        {index === 7 && <path d={`M${first - 3} ${y - rise - 2}h${width + 6}`} strokeWidth="2" />}
+      </g>
+    )
+  }
+  return null
+}
+
+function DimensionString() {
+  return (
+    <g className="erection-dim" stroke="currentColor" fill="none" strokeWidth=".8">
+      <path className="dimension-ink" pathLength="1" d="M606 156v-16m0 6h108m0 -6v21M603 149l6 -6m102 6l6 -6" />
+      <text x="662" y="139" textAnchor="middle" fill="currentColor" stroke="none">6 BAYS</text>
+    </g>
+  )
+}
+
+function Hoist() {
+  return (
+    <g transform="translate(574 49)" className="erection-hoist">
+      <g className="erection-trolley">
+        <rect x="-6" y="-2" width="12" height="6" fill="currentColor" />
+        <path className="erection-cable" d="M-1.6 2v69m3.2 -69v69" strokeWidth="1" />
+        <g className="erection-hook">
+          <rect x="-2.7" width="5.4" height="4" fill="currentColor" />
+          <path d="M0 3q-2 6 2 4" strokeWidth="1.5" />
+        </g>
+        <g className="erection-pick">
+          <path className="erection-slings" d="M-20 13l20 -9 20 9" />
+          <path d="M-27 13h54v2h-2v2h2v2h-54v-2h2v-2h-2z" fill="var(--reality-accent)" stroke="currentColor" strokeWidth="1"/>
+        </g>
+      </g>
+    </g>
+  )
+}
 
 export function ConstructionElevation({ systems }: { systems: boolean }) {
   const prefix = useId().replace(/:/g, "")
@@ -65,7 +147,7 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
       </g>
       <g className="site-crane" stroke="currentColor" fill="none">
         <path
-          d="M695 226V45h9v181M699 45V16l-6 24h13l-7 -24M699 17l-126 25m126 -25l55 25M562 42h210v7H562zM581 49v44m4 -44v44m-9 6l8 -7l9 7m-25 0h34v4h-34z"
+          d="M695 226V45h9v181M699 45V16l-6 24h13l-7 -24M699 17l-126 25m126 -25l55 25M562 42h210v7H562z"
           strokeWidth="1.6"
         />
         {Array.from({ length: 15 }, (_, i) => (
@@ -75,14 +157,17 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
           <path key={i} d={`M${562 + i * 10} 49l5 -7l5 7`} strokeWidth=".9" />
         ))}
         <path d="M689 53h12v14h-12zM742 39h21v13h-21z" fill={`url(#${prefix}-dots-10)`} />
+        {!systems && <Hoist />}
       </g>
       {blocks.map(({ x, bays, floors, bay }, i) => {
         const w = bays * bay,
           y = yBase - floors * floorHeight
         return (
-          <g key={x} stroke="currentColor" fill="none">
+          <g key={x} className="horizon-building" stroke="currentColor" fill="none"
+            style={{ "--build-delay": `${Math.abs(i - 6) * 0.12}s` } as CSSProperties}>
             {!systems && (
               <rect
+                className="elevation-cladding"
                 x={x}
                 y={y}
                 width={w}
@@ -95,13 +180,19 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
               const yy = yBase - f * floorHeight
               return (
                 <Fragment key={f}>
-                  <path d={`M${x - 2} ${yy}h${w + 4}`} strokeWidth={systems ? 1.2 : 2.1} />
-                  {f > 0 && <path d={`M${x - 2} ${yy + 3.5}h${w + 4}`} strokeWidth=".8" />}
+                  <path className="elevation-slab" pathLength="1" d={`M${x - 2} ${yy}h${w + 4}`} strokeWidth={systems ? 1.2 : 2.1} />
+                  {f > 0 && <path className="elevation-slab" pathLength="1" d={`M${x - 2} ${yy + 3.5}h${w + 4}`} strokeWidth=".8" />}
                   {Array.from({ length: bays }, (_, c) => {
                     const xx = x + c * bay
                     if (f === floors) return null
+                    if (!systems && i === 7 && f >= floors - 2) {
+                      return (c + f) % 2 === 0
+                        ? <path key={c} className="elevation-slab" pathLength="1"
+                            d={`M${xx} ${yy}l${bay} -${floorHeight}`} strokeWidth=".9"/>
+                        : null
+                    }
                     return systems ? (
-                      <g key={c}>
+                      <g key={c} className="section-braces">
                         <path
                           d={`M${xx} ${yy}l${bay} -${floorHeight}m-${bay} 0l${bay} ${floorHeight}`}
                           opacity={(c + f) % 3 === 0 ? 0.72 : 0.25}
@@ -118,12 +209,13 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
                     ) : (
                       <rect
                         key={c}
+                        className="elevation-cladding"
                         x={xx + 3}
                         y={yy - floorHeight + 6}
-                        width={bay - 6}
-                        height="8"
+                        width={i % 3 === 1 ? bay - 3 : bay - 7}
+                        height={i % 3 === 1 ? 4 : 8}
                         strokeWidth=".8"
-                        fill={`url(#${prefix}-dots-6)`}
+                        fill={`url(#${prefix}-dots-${i % 3 === 1 ? 10 : 3})`}
                       />
                     )
                   })}
@@ -133,13 +225,17 @@ export function ConstructionElevation({ systems }: { systems: boolean }) {
             {Array.from({ length: bays + 1 }, (_, c) => (
               <path
                 key={c}
-                d={`M${x + c * bay} ${y - (i === 7 ? 5 : 0)}V${yBase}`}
+                className="elevation-column" pathLength="1"
+                d={`M${x + c * bay} ${yBase}V${y - (i === 7 ? 5 : 0)}`}
                 strokeWidth={systems ? 1 : 1.6}
               />
             ))}
+            <RoofProfile x={x} y={y} bays={bays} bay={bay} index={i}
+              systems={systems} pattern={`url(#${prefix}-dots-3)`} />
           </g>
         )
       })}
+      {systems ? <LoadPath /> : <DimensionString />}
       <path d="M0 226h1280" stroke="currentColor" strokeWidth="1.8" />
       <rect x="0" y="228" width="1280" height="9" fill={`url(#${prefix}-dots-3)`} opacity=".68" />
       {Array.from({ length: 33 }, (_, i) => (

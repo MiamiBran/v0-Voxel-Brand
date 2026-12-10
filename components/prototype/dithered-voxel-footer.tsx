@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react"
 import { portfolioActions } from "@/lib/site-content"
 
-import { useReality } from "./reality-provider"
+import { type Reality, useReality } from "./reality-provider"
 import { ConstructionElevation } from "./construction-elevation"
 import "./reality-assets.css"
+import "./horizon-motion.css"
 
 type FooterTarget = "work" | "approach" | "lab" | "about" | "contact"
 type InspectionStatus = "PASSED" | "PARTIAL" | "PENDING" | "FAILED"
@@ -195,86 +196,71 @@ function drawMaterialBundle(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.restore()
 }
 
-export function DitheredVoxelFooter({
-  movedCount,
-  onResetGrid,
-  onNavigate,
-  onHoverTag,
-}: DitheredVoxelFooterProps) {
-  const {reality, cycleReality}=useReality()
-  const field=reality==="field"
-  const footerRef = useRef<HTMLElement>(null)
+const sheetNotes = {
+  plan: { drawing: "E–04 / South elevation", replay: "Replay beam set" },
+  field: { drawing: "F–04 / Staging bay", replay: "Replay delivery" },
+  systems: { drawing: "S–04 / Load path", replay: "Retrace load path" },
+}
+
+interface HorizonSceneProps {
+  reality: Reality
+  inspectionStatus: InspectionStatus
+  setInspectionStatus: (status: InspectionStatus) => void
+  onHoverTag?: (tag: string) => void
+}
+
+function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverTag }: HorizonSceneProps) {
+  const field = reality === "field"
+  const horizonRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [seated, setSeated] = useState(false)
-  const [inspectionStatus, setInspectionStatus] = useState<InspectionStatus>("PASSED")
-  const [signoffKey, setSignoffKey] = useState(0)
   const dateRef = useRef<HTMLTimeElement>(null)
-
+  const [visible, setVisible] = useState(false)
+  const [seated, setSeated] = useState(false)
+  const [entry, setEntry] = useState(0)
   const pointerRef = useRef({ nx: 0.5, ny: 0.65, active: false })
-  const scrollTargetRef = useRef(0)
-  const smoothProgressRef = useRef(0)
-  const replayStateRef = useRef<{ active: boolean; progress: number }>({ active: false, progress: 0 })
-  const pulseRef = useRef(0)
-  const highlightProgressRef = useRef(0)
-  const seatedStateRef = useRef(false)
-  const inspectionStatusRef = useRef<InspectionStatus>("PASSED")
-
-  useEffect(() => {
-    if (dateRef.current) dateRef.current.textContent = formatInspectionDate(new Date())
-  }, [field, signoffKey])
+  const inspectionStatusRef = useRef(inspectionStatus)
+  const redrawRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     inspectionStatusRef.current = inspectionStatus
+    redrawRef.current?.()
   }, [inspectionStatus])
 
-  const triggerReplay = () => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    replayStateRef.current = { active: true, progress: 0 }
-    smoothProgressRef.current = 0
-    pulseRef.current = 0
-    highlightProgressRef.current = 0
-    seatedStateRef.current = false
-    setSeated(false)
-    setSignoffKey((k) => k + 1)
-  }
-
-  /* Track scroll progress smoothly as the footer enters the viewport */
   useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reducedMotion) {
-      scrollTargetRef.current = 1
-      smoothProgressRef.current = 1
-      return
-    }
+    if (dateRef.current) dateRef.current.textContent = formatInspectionDate(new Date())
+  }, [seated])
 
-    const updateScrollTarget = () => {
-      const el = footerRef.current
-      if (!el) return
-      const rect = el.getBoundingClientRect()
-      const vh = window.innerHeight || 900
-      /* 0 when footer top enters bottom of viewport, 1 when footer settles comfortably in view */
-      const start = vh
-      const end = vh - Math.min(rect.height, vh * 0.9)
-      const raw = (start - rect.top) / Math.max(120, start - end)
-      scrollTargetRef.current = clamp(raw, 0, 1)
-    }
-
-    window.addEventListener("scroll", updateScrollTarget, { passive: true })
-    window.addEventListener("resize", updateScrollTarget, { passive: true })
-    updateScrollTarget()
+  useEffect(() => {
+    const horizon = horizonRef.current
+    if (!horizon) return
+    let inView = false
+    const update = () => setVisible(inView && !document.hidden)
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.24 && !inView) {
+        inView = true
+        setEntry(sequence => sequence + 1)
+      }
+      if (!entry.isIntersecting && inView) {
+        inView = false
+        setSeated(false)
+      }
+      update()
+    }, { threshold: [0, 0.24] })
+    observer.observe(horizon)
+    document.addEventListener("visibilitychange", update)
     return () => {
-      window.removeEventListener("scroll", updateScrollTarget)
-      window.removeEventListener("resize", updateScrollTarget)
+      document.removeEventListener("visibilitychange", update)
+      observer.disconnect()
     }
   }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || !field) return
+    if (!field || !canvas || !visible) return
     const ctx = canvas.getContext("2d")
     if (!ctx) return
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)")
+    let reducedMotion = preference.matches
 
     /* Crisp Bayer-dithered logical canvas (high mechanical detail + unmistakable pixel stipple) */
     const W = 640
@@ -291,15 +277,14 @@ export function DitheredVoxelFooter({
       canvas.height=Math.max(1,Math.floor(H*scale))
     }
     adjustSize()
-    const resize=new ResizeObserver(adjustSize)
-    resize.observe(canvas)
+
 
     /* Offscreen grayscale scene canvas */
     const sceneCanvas = document.createElement("canvas")
     sceneCanvas.width = W
     sceneCanvas.height = H
     const sctx = sceneCanvas.getContext("2d", { willReadFrequently: true })
-    if (!sctx) { resize.disconnect(); return }
+    if (!sctx) return
 
     const outImg = pixels.createImageData(W, H)
     // Blend the outer ink columns of the delivery into the full-bleed horizon.
@@ -307,55 +292,30 @@ export function DitheredVoxelFooter({
       const t = Math.min(1, x / 56, (W - 1 - x) / 56)
       return t * t * (3 - 2 * t)
     })
-    let rafId=0
-    let visible=false
+    let rafId = 0
     let lastTime = performance.now()
+    let elapsed = 0
+    let delivered = false
 
     const render = (now: number) => {
-      rafId=0
-      if (!visible) return
-      if (now-lastTime<1000/24) {
-        rafId=requestAnimationFrame(render)
+      rafId = 0
+      const frameInterval = delivered ? 1000 / 16 : 1000 / 24
+      if (!reducedMotion && now - lastTime < frameInterval) {
+        rafId = requestAnimationFrame(render)
         return
       }
-      const dt = Math.min(0.15, (now - lastTime) / 1000)
+      elapsed += Math.min(0.15, Math.max(0, now - lastTime) / 1000)
       lastTime = now
-      const tSec = now * 0.001
-
-      /* Determine active delivery progress: replay override OR scroll-scrubbed target */
-      if (!reducedMotion) {
-        if (replayStateRef.current.active) {
-          replayStateRef.current.progress = Math.min(1, replayStateRef.current.progress + dt * 0.28)
-          smoothProgressRef.current = replayStateRef.current.progress
-          if (replayStateRef.current.progress >= 1) {
-            replayStateRef.current.active = false
-          }
-        } else {
-          const target = scrollTargetRef.current
-          smoothProgressRef.current += (target - smoothProgressRef.current) * Math.min(1, dt * 7.5)
-        }
-        pulseRef.current = Math.max(0, pulseRef.current - dt * 0.85)
-      } else {
-        smoothProgressRef.current = 1
+      const tSec = reducedMotion ? 6 : elapsed
+      const p = reducedMotion ? 1 : clamp(elapsed / 5.6, 0, 1)
+      const isSeatedNow = p >= 0.89
+      if (delivered !== isSeatedNow || elapsed <= 0.15) {
+        delivered = isSeatedNow
+        setSeated(delivered)
       }
-
-      const p = clamp(smoothProgressRef.current, 0, 1)
-      const isSeatedNow = p >= 0.96
-      if (isSeatedNow && !seatedStateRef.current) {
-        seatedStateRef.current = true
-        setSeated(true)
-        pulseRef.current = 1
-      } else if (!isSeatedNow && seatedStateRef.current && p < 0.88) {
-        seatedStateRef.current = false
-        setSeated(false)
-        highlightProgressRef.current = 0
-      }
-
-      if (isSeatedNow) {
-        highlightProgressRef.current = reducedMotion ? 1 : Math.min(1, highlightProgressRef.current + dt * 1.55)
-      } else if (p < 0.88) {
-        highlightProgressRef.current = Math.max(0, highlightProgressRef.current - dt * 3.5)
-      }
+      const inkTime = reducedMotion ? 2 : elapsed - 5.6 * 0.89
+      const pulse = isSeatedNow && !reducedMotion ? clamp(1 - inkTime, 0, 1) : 0
+      const highlight = isSeatedNow ? clamp(inkTime / 0.9, 0, 1) : 0
 
       /* =====================================================================
          1. DRAW HIGH-DETAIL GRAYSCALE CONSTRUCTION SCENE TO OFFSCREEN CANVAS
@@ -506,16 +466,10 @@ export function DitheredVoxelFooter({
       sctx.fillStyle = "#d6d6d6"
       sctx.fillRect(craneX - 11, craneTopY + 28, 6, 7)
 
-      /*
-         Counter-rotation kinematics (2.5D yaw projection):
-         - At scroll p = 0: jib points right (+1.0) over the building.
-         - As scroll p -> 1 (while telehandler drives LEFT -> RIGHT),
-           crane smoothly slews in the OPPOSITE direction (right -> left, yaw: +0.92 -> -0.82)
-         - Once stopped, subtle continuous ambient counter-trim oscillation keeps it alive.
-      */
+      // Project the crane's yaw into this side elevation as the delivery travels beneath it.
       const idleCraneBreath = reducedMotion ? 0 : Math.sin(tSec * 0.55) * 0.065
-      const slewAngle = (0.95 - easeInOutCubic(p) * 1.68) + idleCraneBreath
-      const jibDir = Math.cos((1 - slewAngle) * 0.72) // smoothly sweeps from right (+1) toward left (-0.78)
+      const slewAngle = 0.22 + easeInOutCubic(p) * 2.28 + idleCraneBreath
+      const jibDir = Math.cos(slewAngle)
       const jibLen = 158 * jibDir
       const counterLen = -56 * jibDir
       const jibY = craneTopY + 18
@@ -726,16 +680,17 @@ export function DitheredVoxelFooter({
 
       /* =====================================================================
          6. FOREGROUND TELEHANDLER / FORKLIFT + BANDED BUNDLE
-            Scroll-scrubbed Left -> Right delivery + constant subtle idle motion
+            Pickup, carry, placement and fork withdrawal
       ===================================================================== */
-      const driveT = easeOutCubic(clamp(p / 0.62, 0, 1))
-      const lowerT = easeInOutCubic(clamp((p - 0.56) / 0.4, 0, 1))
-      const idleEngine = reducedMotion ? 0 : Math.sin(tSec * 14) * 0.35
-      const idleBoomSettle = reducedMotion ? 0 : Math.sin(tSec * 1.8) * 0.45
-
-      /* Telehandler travels smoothly from left side (x=42) to staging position (x=176) */
-      const machineX = 42 + driveT * 134
-      const wheelRot = driveT * Math.PI * 4.4
+      // Approach the grounded bundle, lift it clear, traverse, then retract the empty forks.
+      const approach = easeInOutCubic(p / 0.16)
+      const lift = easeInOutCubic((p - 0.16) / 0.22)
+      const traverse = easeInOutCubic((p - 0.31) / 0.40)
+      const lower = easeInOutCubic((p - 0.66) / 0.23)
+      const withdraw = easeInOutCubic((p - 0.89) / 0.11)
+      const idleEngine = reducedMotion ? 0 : Math.sin(tSec * 14) * 0.25
+      const machineX = 10 + 40 * approach + 126 * traverse - 26 * withdraw
+      const wheelRot = (machineX - 10) / 15
       const chassisY = groundY - 26 + idleEngine
 
       /* Soft ground shadow beneath telehandler */
@@ -815,9 +770,8 @@ export function DitheredVoxelFooter({
       /* Telescopic Boom + Hydraulic Lift Cylinder */
       const boomPivotX = machineX + 20
       const boomPivotY = chassisY - 10
-      /* Boom starts raised while driving, then lowers and extends smoothly onto targetSlotX */
-      const boomAngle = (-0.42 + lowerT * 0.34) + idleBoomSettle * 0.005
-      const boomLen = 78 + lowerT * 26
+      const boomAngle = 0.285 - lift * 0.78 + lower * 0.535
+      const boomLen = 78 + lower * 22
       const boomTipX = boomPivotX + Math.cos(boomAngle) * boomLen
       const boomTipY = boomPivotY + Math.sin(boomAngle) * boomLen
 
@@ -872,9 +826,10 @@ export function DitheredVoxelFooter({
       const bundleOnForkY = forkY - 19
       const bundleTargetX = targetSlotX + 2
       const bundleTargetY = targetBaseY - 21
-      const seatBlend = easeOutCubic(clamp((p - 0.82) / 0.16, 0, 1))
-      const bundleX = bundleOnForkX + (bundleTargetX - bundleOnForkX) * seatBlend
-      const bundleY = bundleOnForkY + (bundleTargetY - bundleOnForkY) * seatBlend
+      // The pallet stays on the ground while the forks slide underneath.
+      const pickupX = 50 + 20 + Math.cos(0.285) * 78 + 2
+      const bundleX = p < 0.16 ? pickupX : isSeatedNow ? bundleTargetX : bundleOnForkX
+      const bundleY = p < 0.16 ? groundY - 21 : isSeatedNow ? bundleTargetY : bundleOnForkY
       drawMaterialBundle(sctx, bundleX, bundleY, 52, 21, true)
 
       /* Front & Rear Heavy Lugged Tires */
@@ -930,7 +885,7 @@ export function DitheredVoxelFooter({
       const lightY = pointerRef.current.active ? pointerRef.current.ny * H : H * 0.55
       const pulseCenterX = targetSlotX + 28
       const pulseCenterY = targetBaseY - 8
-      const pulseRadius = (1 - pulseRef.current) * 145
+      const pulseRadius = (1 - pulse) * 145
       const beaconOn = !reducedMotion && Math.sin(tSec * 3.2) > 0.35
 
       for (let py = 0; py < H; py += 1) {
@@ -946,9 +901,9 @@ export function DitheredVoxelFooter({
 
           /* Completion alignment ring when bundle locks onto target stack */
           let isPulse = false
-          if (pulseRef.current > 0.02) {
+          if (pulse > 0.02) {
             const dPulse = Math.hypot((px - pulseCenterX) * 0.82, (py - pulseCenterY) * 1.45)
-            if (Math.abs(dPulse - pulseRadius) < 4.5 && pulseRef.current * 240 > threshold) {
+            if (Math.abs(dPulse - pulseRadius) < 4.5 && pulse * 240 > threshold) {
               isPulse = true
             }
           }
@@ -986,7 +941,7 @@ export function DitheredVoxelFooter({
       pixels.putImageData(outImg, 0, 0)
 
       /* Inspector chisel-tip highlighter sweep + leader callout over the inspected staging bay */
-      const hl = highlightProgressRef.current
+      const hl = highlight
       if (hl > 0.01) {
         const hlColor = highlightInk[inspectionStatusRef.current]
         const pass1 = clamp(hl / 0.7, 0, 1)
@@ -1036,48 +991,41 @@ export function DitheredVoxelFooter({
       if(!reducedMotion) rafId=requestAnimationFrame(render)
     }
 
-    const observer=new IntersectionObserver(entries=>{
-      visible=entries[0].isIntersecting
-      if (visible && !rafId) {
-        lastTime=performance.now()-100
-        rafId=requestAnimationFrame(render)
-      } else if (!visible && rafId) {
-        cancelAnimationFrame(rafId)
-        rafId=0
-      }
-    })
-    observer.observe(canvas)
-    return ()=>{
+    const redraw = () => {
       cancelAnimationFrame(rafId)
-      observer.disconnect()
+      lastTime = performance.now() - 70
+      rafId = requestAnimationFrame(render)
+    }
+    const changeMotion = () => {
+      reducedMotion = preference.matches
+      redraw()
+    }
+    const resize = new ResizeObserver(() => {
+      adjustSize()
+      redraw()
+    })
+    resize.observe(canvas)
+    preference.addEventListener("change", changeMotion)
+    redrawRef.current = redraw
+    redraw()
+    return () => {
+      redrawRef.current = null
+      preference.removeEventListener("change", changeMotion)
+      cancelAnimationFrame(rafId)
       resize.disconnect()
     }
-  }, [field, inspectionStatus])
+  }, [field, visible])
 
   return (
-    <footer ref={footerRef} className="reality-footer" data-footer-render={reality}>
-      <div className="footer-head">
-        <div className="footer-name">
-          <span className="footer-eyebrow">BB / DRAWING SET</span>
-          <p>Bartlett Builds<span aria-hidden="true">.</span></p>
-        </div>
-        <nav aria-label="Footer navigation">
-          <button type="button" onClick={()=>onNavigate("work")}>Selected work ↗</button>
-          <button type="button" onClick={()=>onNavigate("lab")}>Lab &amp; about ↗</button>
-          <a href={portfolioActions.linkedin.href} target="_blank" rel="noreferrer">LinkedIn ↗</a>
-          <button type="button" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>Back to cover ↑</button>
-          {movedCount>0 && <button type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}
-        </nav>
-      </div>
-      <div className="footer-horizon">
-        <ConstructionElevation systems={reality==="systems"}/>
+      <div ref={horizonRef} className="footer-horizon" data-visible={visible} data-delivered={field && seated}>
+        <ConstructionElevation key={entry} systems={reality === "systems"}/>
         {field && <>
           <canvas ref={canvasRef} data-horizon="telehandler" className="footer-delivery" aria-label="Dithered telehandler delivering a bundle to the staging bay"
             onPointerMove={e=>{
               const r=e.currentTarget.getBoundingClientRect()
               pointerRef.current={nx:clamp((e.clientX-r.left)/r.width,0,1), ny:clamp((e.clientY-r.top)/r.height,0,1), active:true}
             }} onPointerLeave={()=>{pointerRef.current.active=false;onHoverTag?.("")}}/>
-          <div className="footer-inspection" key={signoffKey}>
+          {seated && <div className="footer-inspection">
             <div className="inspection-legend">INSPECTION STUDY · BAY 04</div>
             <div className="inspection-signature" style={{color:penInk(inspectionStatus)}}>
                 <svg
@@ -1123,12 +1071,39 @@ export function DitheredVoxelFooter({
                 {inspectionStatus===status && <svg viewBox="0 0 88 30" preserveAspectRatio="none" aria-hidden="true"><path d="M 10 6 C 28 1, 68 1, 80 10 C 88 16, 82 27, 52 28 C 22 29, 3 23, 5 13 C 6 8, 16 4, 28 4" className="inspector-circle-stroke"/></svg>}
               </button>)}
             </div>
-          </div>
+          </div>}
         </>}
       </div>
+  )
+}
+
+export function DitheredVoxelFooter({ movedCount, onResetGrid, onNavigate, onHoverTag }: DitheredVoxelFooterProps) {
+  const { reality, cycleReality } = useReality()
+  const [take, setTake] = useState(0)
+  const [inspectionStatus, setInspectionStatus] = useState<InspectionStatus>("PASSED")
+  const { drawing, replay } = sheetNotes[reality]
+
+  return (
+    <footer className="reality-footer" data-footer-render={reality}>
+      <div className="footer-head">
+        <div className="footer-name">
+          <span className="footer-eyebrow">BRANDON BARTLETT / END OF DRAWING SET</span>
+          <p>Bartlett Builds<span aria-hidden="true">.</span></p>
+        </div>
+        <nav aria-label="Footer navigation">
+          <button type="button" onClick={()=>onNavigate("work")}>Selected work ↑</button>
+          <button type="button" onClick={()=>onNavigate("lab")}>Lab &amp; about ↑</button>
+          <a href={portfolioActions.linkedin.href} target="_blank" rel="noreferrer">Contact on LinkedIn ↗</a>
+          <a href={portfolioActions.substack.href} target="_blank" rel="noreferrer">Substack ↗</a>
+          <button type="button" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>Back to cover ↑</button>
+          {movedCount>0 && <button type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}
+        </nav>
+      </div>
+      <HorizonScene key={reality + take} reality={reality} inspectionStatus={inspectionStatus}
+        setInspectionStatus={setInspectionStatus} onHoverTag={onHoverTag} />
       <div className="footer-docket">
-        <span>{field ? (seated?"LOAD SEATED":"STAGING LOAD") : reality==="systems"?"SECTION AX / STRUCTURAL FRAME":"SOUTH ELEVATION / N.T.S."}</span>
-        {field && <button type="button" onClick={triggerReplay}>Replay delivery ↺</button>}
+        <span>{drawing}</span>
+        <button className="horizon-replay" type="button" onClick={() => setTake(value => value + 1)}>{replay} ↺</button>
         <button type="button" onClick={cycleReality}>Next reality →</button>
       </div>
     </footer>

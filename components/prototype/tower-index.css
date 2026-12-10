@@ -1,0 +1,83 @@
+.tower-index {
+  --tower-rule: color-mix(in srgb, var(--foreground) 33%, transparent);
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  user-select: none;
+  font-family: var(--site-font-mono);
+  color: var(--foreground);
+}
+.tower-caption,
+.tower-instruments {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  font: 400 10px/1.2 var(--site-font-mono);
+  text-transform: uppercase;
+  letter-spacing: .075em;
+}
+.tower-caption {
+  padding: .63rem .18rem;
+  border-block: 1px solid var(--tower-rule);
+}
+.tower-caption span:first-child { font-weight: 700; }
+.tower-caption b { font-weight: 400; color: var(--reality-muted); }
+.tower-stage { position: relative; width: 100%; aspect-ratio: 600 / 465; isolation: isolate; }
+.tower-stage canvas,
+.tower-picking { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tower-index[data-ready="true"] .tower-print-fallback { display: none; }
+.tower-picking { touch-action: pan-y pinch-zoom; cursor: grab; }
+.tower-pick { fill: transparent; pointer-events: all; cursor: pointer; }
+.tower-index[data-dragging="true"] .tower-picking,
+.tower-index[data-dragging="true"] .tower-pick { cursor: grabbing; }
+/* Two offset impressions follow the original sheet's solid and outline words. */
+.tower-overprint {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  font: 750 clamp(38px,5.8vw,102px)/.82 var(--site-font-sans);
+  text-transform: uppercase; letter-spacing: -.075em;
+}
+.tower-overprint span {
+  position: absolute;
+  animation: tower-overprint-in 250ms cubic-bezier(.16,1,.3,1) both;
+}
+.tower-overprint span:first-child { top: 18%; left: 0; color: color-mix(in srgb,var(--floor-ink) 24%,transparent); }
+.tower-overprint span+span {
+  bottom: 20%; right: .02em; color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb,var(--floor-ink) 50%,transparent);
+  animation-delay: 45ms; --print-entry: -15px;
+}
+.tower-instruments { border-top: 1px solid var(--tower-rule); min-height: 38px; justify-content: flex-start; }
+.tower-instruments output { color: var(--reality-muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+.tower-instruments button { display: inline-flex; gap: .4rem; align-items: center; min-height: 44px; margin-left: .5rem; padding-inline: .45rem; cursor: pointer; }
+.tower-instruments button:hover { color: var(--reality-accent); }
+.tower-instruments i { font-style: normal; }
+.tower-gesture::before { content: "↔"; font-size: 14px; margin-right: .55rem; }
+.tower-keys { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-block: 1px solid var(--tower-rule); }
+.tower-keys button {
+  display: flex; align-items: center; gap: .4rem; min-height: 44px;
+  border: 0; position: relative; padding: .35rem .25rem;
+  font: 700 11px/1.2 var(--site-font-mono); text-align: left;
+  white-space: nowrap; cursor: pointer; transition: background-color 160ms,color 160ms;
+}
+.tower-keys button+button { border-left: 1px solid var(--border); padding-left: .5rem; }
+.tower-keys button::before { content: ""; position: absolute; top: -1px; left: 0; width: 1.25rem; height: 3px; background: var(--key-ink); transition: width 220ms; }
+.tower-keys button[data-active="true"] { background: color-mix(in srgb,var(--key-ink) 10%,transparent); color: var(--key-ink); }
+.tower-keys button[data-active="true"]::before { width: 100%; }
+.tower-keys button span { color: var(--key-ink); font: 400 9px/1 var(--site-font-mono); }
+.tower-keys button i { font-style: normal; margin-left: auto; opacity: 0; transition: opacity .2s; }
+.tower-keys button:is([data-active="true"],:focus-visible) i { opacity: 1; }
+@keyframes tower-overprint-in { from { opacity: 0; translate: var(--print-entry, 15px) 0; } to { opacity: 1; translate: 0 0; } }
+@media (max-width:767px) {
+  .tower-caption,.tower-instruments { font-size: 9px; }
+  .tower-keys button { font-size: 10px; gap: 4px; }
+  .tower-keys button+button { padding-left: 5px; }
+  .tower-keys button i { display: none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .tower-overprint span { animation: none; }
+  .tower-keys button, .tower-keys button::before { transition: none; }
+}
+.tower-punch { background: #f3e590; color: #453a20; padding:.2em .4em; }
+.tower-view-time { font-variant-numeric:tabular-nums; }
+.tower-view-time::before { content:""; display:inline-block; width:22px; height:8px; margin-right:7px; background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 3px,currentColor 3px 5px,transparent 5px 7px); }

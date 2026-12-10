@@ -52,7 +52,9 @@
   position: relative;
   isolation: isolate;
   overflow-anchor: none;
-  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, var(--reality-extent, 0px));
   color: var(--foreground);
   background: var(--background);
   color-scheme: light;
@@ -102,12 +104,7 @@
 
 .reality-sheet .paper-texture::before { display: none; }
 
-/* The spacer absorbs the rare height difference between fonts at the bottom.
-   It extends the contact lead-in so the final landscape stays on the horizon. */
-.reality-sheet [data-section='CONTACT']::before { pointer-events: none; }
-.reality-sheet [data-section='CONTACT'] > :first-child {
-  margin-block-start: var(--reality-footer-space, 0px);
-}
+.reality-sheet > .reality-footer { margin-block-start: auto; }
 
 .reality-surface {
   position: fixed;
@@ -335,22 +332,65 @@
 
 .reality-clock b { color: var(--foreground); font-weight: 700; }
 
-.reality-wipe {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
+/* Printed matter registers against the frame as the new sheet travels across it. */
+.reality-bar__end { justify-self: end; display: flex; align-items: center; gap: clamp(12px, 2vw, 32px); }
+.reality-index-key {
+  min-height: 44px; display: inline-flex; align-items: center; gap: 8px;
+  padding-inline: 8px 0; color: var(--foreground); cursor: pointer;
+  font: 700 11px/1 var(--site-font-mono); text-transform: uppercase;
 }
+.reality-index-key svg { transition: transform 170ms ease-out; }
+.reality-index-key:hover svg { transform: skewY(-10deg) translateY(-1px); }
 
-.reality-wipe__pass {
-  animation: reality-ink-wipe var(--wipe-ms) cubic-bezier(.42,.06,.33,.98) both;
+.reality-wipe { position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; }
+.reality-wipe__shutter { display: none; }
+.reality-wipe__edge { position: absolute; width: 68px; height: 100%; top: 0; left: -34px; }
+html[data-reality-transition='native'] .reality-wipe {
+  view-transition-name: reality-registration;
+  left: -35px; right: auto; width: 70px;
 }
-@keyframes reality-ink-wipe {
-  from { transform: translateX(-260px); }
-  to { transform: translateX(1360px); }
+html[data-reality-transition='native'] .reality-wipe__edge { left: 0; }
+html[data-reality-transition='native']::view-transition { pointer-events: none; }
+html[data-reality-transition='native']::view-transition-group(*) { animation: none; }
+html[data-reality-transition='native']::view-transition-old(root),
+html[data-reality-transition='native']::view-transition-new(root) { mix-blend-mode: normal; }
+html[data-reality-transition='native']::view-transition-old(root) {
+  animation: reality-sheet-release 330ms cubic-bezier(.3,.05,.19,1) both;
+}
+html[data-reality-transition='native']::view-transition-new(root) {
+  animation: reality-sheet-reveal 330ms cubic-bezier(.49,.05,.18,1) both;
+}
+html[data-reality-transition='native']::view-transition-group(reality-registration) { z-index: 2; }
+html[data-reality-transition='native']::view-transition-old(reality-registration) { animation: none; opacity: 0; }
+html[data-reality-transition='native']::view-transition-new(reality-registration) {
+  animation: reality-datum-pass 330ms cubic-bezier(.49,.05,.18,1) both;
+  mix-blend-mode: normal;
+}
+@keyframes reality-sheet-release {
+  0%, 14% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  35% { transform: translateX(-1px); }
+  100% { transform: translateX(-5px); }
+}
+@keyframes reality-sheet-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes reality-datum-pass {
+  from { transform: translateX(-34px); }
+  to { transform: translateX(calc(100vw + 34px)); }
+}
+html[data-reality-transition='shutter'] .reality-wipe__shutter {
+  display: block; position: absolute; inset: 0; background: currentColor;
+  animation: reality-overprint 330ms cubic-bezier(.5,.03,.42,1) both;
+}
+html[data-reality-transition='shutter'] .reality-wipe__edge {
+  animation: reality-datum-pass 165ms cubic-bezier(.5,.03,.42,1) 2 both;
+}
+@keyframes reality-overprint {
+  0% { clip-path: inset(0 100% 0 0); }
+  46%, 54% { clip-path: inset(0); }
+  100% { clip-path: inset(0 0 0 100%); }
 }
 
 @media (max-width: 880px) {
@@ -379,6 +419,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reality-cube__body, .reality-wipe__pass { animation: none; }
+  .reality-cube__body { animation: none; }
   .reality-wipe { display: none; }
+}
+
+@media (max-width: 767px) {
+  .reality-bar__end { gap: 4px; }
+  .reality-index-key { padding: 0; width: 44px; justify-content: center; }
+  .reality-index-key span { display: none; }
+}
+@media (max-width: 360px) {
+  .reality-bar { gap: 2px; padding-inline: 6px; }
+  .reality-clock b { font-size: 8px; }
+  .reality-bar__end { gap: 0; }
+  .reality-switch { gap: 4px; padding-inline: 8px; }
 }

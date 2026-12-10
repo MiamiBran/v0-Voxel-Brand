@@ -7,12 +7,11 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react"
-import { preload } from "react-dom"
+import { flushSync, preload } from "react-dom"
 import "./reality-engine.css"
 
 export type Reality = "plan" | "field" | "systems"
@@ -87,7 +86,7 @@ function ScrambleLabel({ label, switching }: { label: string; switching: boolean
     : label
 }
 
-function RealityBar({ switching }: { switching: boolean }) {
+function RealityBar({ switching, onOpenIndex }: { switching: boolean; onOpenIndex?: () => void }) {
   const { reality, cycleReality } = useReality()
   return (
     <header className="reality-bar">
@@ -105,7 +104,16 @@ function RealityBar({ switching }: { switching: boolean }) {
           <ScrambleLabel label={LABEL[reality]} switching={switching} />
         </span>
       </button>
-      <SiteClock />
+      <div className="reality-bar__end">
+        <SiteClock />
+        {onOpenIndex && <button className="reality-index-key" type="button" aria-label="Open drawing index"
+          aria-haspopup="dialog" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onOpenIndex() }}>
+          <span>Index</span>
+          <svg viewBox="0 0 18 18" width="18" height="18" fill="none" aria-hidden="true">
+            <path d="M1 4h12m-9 5h13M1 14h12" stroke="currentColor" strokeWidth="1.7" />
+          </svg>
+        </button>}
+      </div>
       <span className="sr-only" role="status" aria-atomic="true">{LABEL[reality]} reality</span>
     </header>
   )
@@ -185,30 +193,31 @@ function DraftingSurface({ reality }: { reality: Reality }) {
 
 function InkWipe({ ink }: { ink: string }) {
   return (
-    <svg className="reality-wipe" viewBox="0 0 1000 1000" preserveAspectRatio="none"
-      aria-hidden="true" focusable="false" style={{ color: ink }}>
-      <defs>
-        <filter id="reality-ink-displace" x="-12%" y="-6%" width="124%" height="112%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.001 0.085" numOctaves="1" seed="7" result="grain" />
-          <feDisplacementMap in="SourceGraphic" in2="grain" xChannelSelector="R" yChannelSelector="G" scale="85" />
-        </filter>
-        <pattern id="reality-scanlines" width="6" height="8" patternUnits="userSpaceOnUse">
-          <path d="M0 .7h6" stroke="currentColor" strokeWidth="1.4" />
-        </pattern>
-      </defs>
-      <g className="reality-wipe__pass">
+    <div className="reality-wipe" style={{ color: ink }} aria-hidden="true">
+      <div className="reality-wipe__shutter" />
+      <svg className="reality-wipe__edge" viewBox="0 0 80 1000" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <filter id="reality-ink-displace" x="-50%" y="-5%" width="200%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.001 0.055" numOctaves="1" seed="7" result="grain" />
+            <feDisplacementMap in="SourceGraphic" in2="grain" xChannelSelector="R" yChannelSelector="G" scale="40" />
+          </filter>
+          <pattern id="reality-scanlines" width="50" height="8" patternUnits="userSpaceOnUse">
+            <path d="M0 1h42m-34 1.3h20" stroke="currentColor" strokeWidth="1.6" />
+          </pattern>
+        </defs>
         <g filter="url(#reality-ink-displace)" fill="currentColor">
-          <path d="M-60 -40H80L185 1040H15Z" opacity=".38" />
-          <path d="M90 -40h10l120 1080h-24z" opacity=".7" />
-          <path d="M-250 180H90v16h-340zM-90 468h330v6H-90zM-170 722h280v24h-280z"/>
+          <path d="M29 -10h8v1020h-8z M43 -10h1v1020h-1z" />
+          <path d="M4 110h59v3H4zm10 215h39v10H14zm-9 346h72v3H5zm1 195h49v6H6z"/>
         </g>
-        <path d="M-330 -20H132l130 1050h-452z" fill="url(#reality-scanlines)" opacity=".63"/>
-      </g>
-    </svg>
+        <path fill="url(#reality-scanlines)" d="M2 0h26v1000H2z" />
+      </svg>
+    </div>
   )
 }
 
-export function RealityProvider({ children }: { children: ReactNode }) {
+type NativeTransition = { ready: Promise<void>; finished: Promise<void>; skipTransition: () => void }
+
+export function RealityProvider({ children, onOpenIndex }: { children: ReactNode; onOpenIndex?: () => void }) {
   // Load both display faces with the initial sheet. The first change of reality
   // then uses the same glyph metrics as subsequent switches.
   preload("/fonts/reality/instrument-serif-latin-400-normal.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous" })
@@ -216,36 +225,73 @@ export function RealityProvider({ children }: { children: ReactNode }) {
   const [reality, setReality] = useState<Reality>("plan")
   const [outgoingInk, setOutgoingInk] = useState<string | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
-  const scroll = useRef<{ x: number; y: number } | null>(null)
+  const busy = useRef(false)
+  const pending = useRef(0)
   const timer = useRef(0)
+  const native = useRef<NativeTransition | null>(null)
 
   const cycleReality = useCallback(() => {
-    if (timer.current || !sheet.current) return
-    scroll.current = { x: window.scrollX, y: window.scrollY }
-    const motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (motion) {
-      setOutgoingInk(getComputedStyle(sheet.current).getPropertyValue("--reality-ink").trim())
-      timer.current = window.setTimeout(() => {
-        timer.current = 0
+    pending.current += 1
+    if (busy.current) return
+    function advance() {
+      const root = sheet.current
+      if (!root || !pending.current || busy.current) return
+      pending.current -= 1
+      busy.current = true
+      const ink = getComputedStyle(root).getPropertyValue("--reality-ink").trim()
+      function apply() {
+        const current = sheet.current
+        if (!current) return
+        const x = window.scrollX
+        const y = window.scrollY
+        // Reserve the visible address before changing type, geometry or content.
+        // The footer absorbs any space left by a shorter edition of the sheet.
+        current.style.setProperty("--reality-extent", `${y + document.documentElement.clientHeight}px`)
+        flushSync(() => setReality(value => NEXT[value]))
+        window.scrollTo({ left: x, top: y, behavior: "instant" })
+      }
+      function finish() {
+        native.current = null
+        delete document.documentElement.dataset.realityTransition
+        if (!sheet.current) return
         setOutgoingInk(null)
-      }, WIPE_MS)
+        busy.current = false
+        if (pending.current) timer.current = window.setTimeout(advance, 0)
+      }
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        apply()
+        finish()
+        return
+      }
+      // Capture the viewport at its current scroll position. The browser composites
+      // the old and new surfaces, including the tower and any live canvas drawing.
+      if (typeof document.startViewTransition === "function") {
+        document.documentElement.dataset.realityTransition = "native"
+        flushSync(() => setOutgoingInk(ink))
+        const transition = document.startViewTransition(apply)
+        native.current = transition
+        transition.ready.catch(() => {})
+        transition.finished.then(finish, finish)
+      } else {
+        // Older engines change the sheet while the ink shutter covers the viewport.
+        document.documentElement.dataset.realityTransition = "shutter"
+        flushSync(() => setOutgoingInk(ink))
+        timer.current = window.setTimeout(() => {
+          apply()
+          timer.current = window.setTimeout(finish, WIPE_MS / 2)
+        }, WIPE_MS / 2)
+      }
     }
-    setReality((current) => NEXT[current])
+    advance()
   }, [])
 
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  useLayoutEffect(() => {
-    const anchor = scroll.current
-    if (!anchor || !sheet.current) return
-    scroll.current = null
-    // A different typeface can shorten a sheet. Keep its closing drawing at the
-    // foot of the viewport and preserve the original address on the Y axis.
-    const root = sheet.current
-    root.style.removeProperty("--reality-footer-space")
-    const needed = anchor.y + window.innerHeight - document.documentElement.scrollHeight
-    if (needed > 0) root.style.setProperty("--reality-footer-space", `${Math.ceil(needed)}px`)
-    window.scrollTo({ left: anchor.x, top: anchor.y, behavior: "instant" })
-  }, [reality])
+  useEffect(() => () => {
+    pending.current = 0
+    window.clearTimeout(timer.current)
+    native.current?.skipTransition()
+    delete document.documentElement.dataset.realityTransition
+  }, [])
 
   const context = useMemo(() => ({ reality, cycleReality }), [reality, cycleReality])
   return (
@@ -253,7 +299,7 @@ export function RealityProvider({ children }: { children: ReactNode }) {
       <div id="reality-sheet" ref={sheet} className="reality-sheet" data-reality={reality}
         data-switching={outgoingInk !== null} style={{ "--wipe-ms": `${WIPE_MS}ms` } as CSSProperties}>
         <DraftingSurface reality={reality} />
-        <RealityBar switching={outgoingInk !== null} />
+        <RealityBar switching={outgoingInk !== null} onOpenIndex={onOpenIndex} />
         {children}
         {outgoingInk !== null && <InkWipe ink={outgoingInk} />}
       </div>

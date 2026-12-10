@@ -1,15 +1,20 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { ImageResponse } from "next/og"
-import { corners, members, type ModelPoint } from "@/components/prototype/voxel-model"
+import { floorNotes, floors, project, tiltByReality, zeroAngle } from "@/components/prototype/tower-geometry"
 
 export const alt = "Bartlett Builds — Field operations and systems. A structural drawing of the four-floor portfolio."
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
-const project = ([x, y, z]: ModelPoint) =>
-  [270 + (x * .85 - y * .53) * 36, 395 + (x * .53 + y * .85) * 12 - z * 33]
-const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]
+const azimuth = zeroAngle * Math.PI / 180
+const coordinates = floors.map((floor, index) => {
+  const camera = (point: [number, number, number]) => project(point, index, Math.sin(azimuth), Math.cos(azimuth), tiltByReality.systems)
+  return {
+    wire: floor.faces.map(face => "M" + face.corners.map(corner => camera(corner).map(Math.round).join(",")).join("L") + "Z").join(""),
+    vertices: floor.vertices.map(camera),
+  }
+})
 
 export default async function OpenGraphImage() {
   const [mono, display] = await Promise.all([
@@ -24,16 +29,16 @@ export default async function OpenGraphImage() {
       <div style={{display: "flex", alignItems: "center", flex: 1, justifyContent: "space-between"}}>
         <div style={{ display: "flex", flexDirection: "column", gap: 24, width: "48%" }}>
           <div style={{fontFamily: "Space Mono", fontWeight: 700, fontSize: 17}}>FIELD OPERATIONS &amp; SYSTEMS</div>
-          <div style={{fontSize: 70, lineHeight: 1, letterSpacing: -4}}>I build the handoff.</div>
-          <div style={{fontSize: 28}}>Brandon Bartlett</div>
+          <div style={{fontSize: 70, lineHeight: 1, letterSpacing: -4}}>Brandon Bartlett.</div>
+          <div style={{fontSize: 28}}>I make the handoff work.</div>
         </div>
-        <svg width="530" height="455" viewBox="0 0 540 460">
-          {members.map((member, index) => {
-            const vertices = corners(member).map(project)
-            const wire = edges.map(([a,b]) => `M${vertices[a]}L${vertices[b]}`).join("")
-            return <g key={index}><path d={wire} fill="none" stroke="#82e8e6" strokeWidth="1"/>
-              {vertices.map(([cx,cy], i) => <circle key={i} cx={cx} cy={cy} r="1.5" fill="#d3ed9a"/>)}</g>
-          })}
+        <svg width="530" height="455" viewBox="72 0 450 468">
+          {coordinates.map(({wire,vertices}, index) =>
+            <g key={index}>
+              <path d={wire} fill="none" stroke="#82e8e6" strokeWidth=".65" opacity=".65"/>
+              {vertices.map(([cx,cy], i) => <circle key={i} cx={cx} cy={cy} r="1.4" fill={floorNotes[index].neon}/>)}
+            </g>
+          )}
         </svg>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #37535c", paddingTop: 18, fontFamily: "Space Mono", fontWeight: 700, fontSize: 17 }}>
