@@ -100,7 +100,7 @@ body:has(.reality-sheet) {
 }
 
 @keyframes project-sheet-enter {
-  from { translate: 100% 0; }
+  from { translate: var(--project-sheet-entry, 100% 0); }
   to { translate: 0 0; }
 }
 
@@ -151,6 +151,7 @@ body:has(.reality-sheet) {
   }
 
   .project-sheet {
+    --project-sheet-entry: 0 100%;
     inset: auto 0 0;
     width: 100%;
     height: 90vh;
@@ -158,10 +159,6 @@ body:has(.reality-sheet) {
     border-inline-start: 0;
     border-top: 1px solid var(--foreground);
     transform: translateY(var(--pull-distance, 0px));
-  }
-
-  .project-sheet[open] {
-    animation-name: project-sheet-rise;
   }
 
   .project-sheet__head {
@@ -186,11 +183,6 @@ body:has(.reality-sheet) {
     padding: 1.25rem;
     padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
   }
-}
-
-@keyframes project-sheet-rise {
-  from { translate: 0 100%; }
-  to { translate: 0 0; }
 }
 
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
