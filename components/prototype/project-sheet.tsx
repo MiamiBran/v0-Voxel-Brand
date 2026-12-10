@@ -60,9 +60,20 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
           ? original : original?.closest("[data-panel]")?.querySelector<HTMLElement>(".case-button")
         if (target?.isConnected) target.focus({ preventScroll: true })
         window.scrollTo({ left: origin?.x ?? scrollX, top: origin?.y ?? scrollY, behavior: "instant" })
-        if (target && origin && ((origin.width < 768) !== window.matchMedia(mobileViewport).matches)) {
+        if (!target?.isConnected) return
+        if (origin && ((origin.width < 768) !== window.matchMedia(mobileViewport).matches)) {
           target.scrollIntoView({ block: "center", behavior: "instant" })
+          return
         }
+        // Preserve the saved position when the opener already fits. Tab navigation
+        // can leave just a sliver of a newly expanded case control on screen.
+        const bounds = target.getBoundingClientRect()
+        const toolbar = document.querySelector(".reality-bar")?.getBoundingClientRect()
+        const top = Math.max(0, toolbar?.bottom ?? 0) + 6
+        const bottom = window.innerHeight - 6
+        if (bounds.height > bottom - top) return
+        const shift = bounds.top < top ? bounds.top - top : Math.max(0, bounds.bottom - bottom)
+        if (shift) window.scrollBy({ top: shift, behavior: "instant" })
       }
       // Fragment traversal can move focus and scroll after dialog cleanup. Read
       // the saved origin again after the browser has restored its history entry.
