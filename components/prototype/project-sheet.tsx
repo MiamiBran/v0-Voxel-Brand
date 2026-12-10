@@ -65,16 +65,23 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
         window.scrollTo({ left: origin?.x ?? scrollX, top: origin?.y ?? scrollY, behavior: "instant" })
         if (!target?.isConnected) return
         if (origin && origin.width !== window.innerWidth && revealKitchenDrawing(target.closest(".kitchen-section"), true)) return
+        const toolbar = document.querySelector(".reality-bar")?.getBoundingClientRect()
+        const top = Math.max(0, toolbar?.bottom ?? 0) + 6
+        const bottom = window.innerHeight - 6
         if (origin && ((origin.width < 768) !== window.matchMedia(mobileViewport).matches)) {
           target.scrollIntoView({ block: "center", behavior: "instant" })
+          const claim = target.closest(".method-record")?.querySelector("h3")
+          if (claim) {
+            const shift = claim.getBoundingClientRect().top - top
+            if (shift < 0 && target.getBoundingClientRect().bottom - shift <= bottom) {
+              window.scrollBy({ top: shift, behavior: "instant" })
+            }
+          }
           return
         }
         // Preserve the saved position when the opener already fits. Tab navigation
         // can leave just a sliver of a newly expanded case control on screen.
         const bounds = target.getBoundingClientRect()
-        const toolbar = document.querySelector(".reality-bar")?.getBoundingClientRect()
-        const top = Math.max(0, toolbar?.bottom ?? 0) + 6
-        const bottom = window.innerHeight - 6
         if (bounds.height > bottom - top) return
         const shift = bounds.top < top ? bounds.top - top : Math.max(0, bounds.bottom - bottom)
         if (shift) window.scrollBy({ top: shift, behavior: "instant" })
