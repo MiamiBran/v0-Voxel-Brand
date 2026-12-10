@@ -84,6 +84,7 @@
 .window-control:hover, .proof-link:hover, .study-index button:hover { background: var(--secondary); }
 .sheet-reset { position: fixed; z-index: 39; bottom: 20px; right: 20px; }
 @media (min-width: 768px) {
+  .work-grid > .proof-workbench { position: sticky; top: 72px; }
   .footer-head nav .footer-reset { display: none; }
   body:has(.footer-horizon[data-visible="true"]) .sheet-reset { bottom: 72px; }
 }
