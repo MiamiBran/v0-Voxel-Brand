@@ -483,6 +483,10 @@ html[data-reality-transition='shutter'] .reality-wipe__edge {
 
 @media (max-width: 350px) {
   .reality-clock .clock-local-short { display: none; }
+  .reality-switch { grid-template-columns: 1fr; }
+  .reality-switch__label { text-align: center; }
+  .reality-switch__mode { justify-content: center; }
+  .reality-switch .reality-cube { display: none; }
 }
 
 .reality-sheet main > .sheet-section { margin-block-end: var(--edition-spacing, 0px); }
