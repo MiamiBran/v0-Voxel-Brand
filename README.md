@@ -1,35 +1,56 @@
-# v0-Voxel-Brand
+# Brandon Bartlett's portfolio
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [v0](https://v0.app).
+An active portfolio for field operations, construction delivery, coordination,
+handoffs, and systems thinking. Bootstrapped with v0 and built with Next.js,
+React, and TypeScript.
 
-## Built with v0
+**Verified live site:** https://www.bartlettbuilds.pro/
 
-This repository is linked to a [v0](https://v0.app) project. You can continue developing by visiting the link below -- start new chats to make changes, and v0 will push commits directly to this repo. Every merge to `main` will automatically deploy.
+## Which version is live?
 
-[Continue working on v0 →](https://v0.app/chat/projects/prj_MAx9qnZTLVFW2WzAUeGwgHOkufBF)
+As checked on 2026-10-03, GitHub `main` and Vercel production both point to
+`62b32b478db7cfa8883a69214206dee3449ac794`. The public site still has the
+Operations, Systems, Experiments, and Contact structure.
 
-## Getting Started
+Two local review candidates are newer than the live site:
 
-First, run the development server:
+- The primary `Gauntlet` checkout contains the six-section Handoff Atlas
+  candidate with a global PLAN/FIELD presentation.
+- The separate review worktree contains the five-section blueprint candidate,
+  project-local Plan/Field details, four interactive tower layers, and nested
+  inspections. Its review record is `docs/approved-blueprint-review.md`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
+Both candidates are uncommitted. Their files differ and must not be treated as
+interchangeable or silently merged. Neither candidate is a public deployment.
+The separate review candidate remains approval-bound before commit, merge,
+push, or deployment.
+
+## Run locally
+
+```sh
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Verification:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+pnpm lint
+pnpm exec tsc --noEmit --pretty false
+pnpm exec next build --webpack
+```
 
-## Learn More
+The separate blueprint review worktree also contains
+`scripts/verify-blueprint.cjs` for its production-preview interaction checks.
+That script is not part of the current GitHub `main` version.
 
-To learn more, take a look at the following resources:
+## Evidence boundaries
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
+Win the Handoff is an authored operating method, with schematic/reconstructed
+evidence where identified. Truemate is a local working build. Do not claim
+fabricated deployments, outcomes, users, clients, or metrics. Employer details,
+private field records, email, resume, and availability remain outside the
+unpublished candidates unless separately cleared.
 
-<a href="https://v0.app/chat/api/kiro/clone/MiamiBran/v0-Voxel-Brand" alt="Open in Kiro"><img src="https://pdgvvgmkdvyeydso.public.blob.vercel-storage.com/open%20in%20kiro.svg?sanitize=true" /></a>
+This README update is a local review change. Publishing it to `main` can trigger
+the existing Vercel integration; no hosting changes were made during alignment.

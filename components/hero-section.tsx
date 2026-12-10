@@ -1,542 +1,303 @@
 "use client"
 
-import { useState, useCallback, useRef, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTheme } from "next-themes"
 import { useHydrated } from "@/hooks/use-hydrated"
-import { useRotation } from "./portfolio-shell"
-import { heroSectionContent } from "@/lib/site-content"
+import { heroSectionContent, portfolioActions, type ViewMode } from "@/lib/site-content"
+import { ViewModeToggle } from "@/components/view-mode-toggle"
+import { useRotation } from "@/components/portfolio-shell"
 
-const DRAWING_LEVELS = heroSectionContent.drawingLevels
+const LEVELS = heroSectionContent.drawingLevels
+
+type HeroTarget = "work" | "approach" | "lab" | "about" | "contact"
 
 interface HeroSectionProps {
-  onNavigate?: (section: string) => void
+  mode: ViewMode
+  onModeChange: (mode: ViewMode) => void
+  onNavigate: (section: HeroTarget) => void
 }
 
-// Isometric projection with rotation
 const isoProject = (x: number, y: number, z: number, scale: number, rotation: number) => {
-  // Rotate point around Z axis
-  const rad = (rotation * Math.PI) / 180
-  const rx = x * Math.cos(rad) - y * Math.sin(rad)
-  const ry = x * Math.sin(rad) + y * Math.cos(rad)
-  
+  const radians = (rotation * Math.PI) / 180
+  const rotatedX = x * Math.cos(radians) - y * Math.sin(radians)
+  const rotatedY = x * Math.sin(radians) + y * Math.cos(radians)
+
   return {
-    sx: (rx - ry) * scale * 0.866,
-    sy: (rx + ry) * scale * 0.5 - z * scale,
+    sx: (rotatedX - rotatedY) * scale * 0.866,
+    sy: (rotatedX + rotatedY) * scale * 0.5 - z * scale,
   }
 }
 
-// Isometric cube wireframe with rotation support
-function IsoCube({ x, y, z, size = 1, color, strokeWidth = 0.8, opacity = 1, scale = 10, rotation = 0 }: {
-  x: number; y: number; z: number; size?: number; color: string; strokeWidth?: number; opacity?: number; scale?: number; rotation?: number
+function IsoCube({ x, y, z, color, scale, rotation, active }: {
+  x: number
+  y: number
+  z: number
+  color: string
+  scale: number
+  rotation: number
+  active: boolean
 }) {
-  const s = size
-  const v = [
+  const vertices = [
     isoProject(x, y, z, scale, rotation),
-    isoProject(x + s, y, z, scale, rotation),
-    isoProject(x + s, y + s, z, scale, rotation),
-    isoProject(x, y + s, z, scale, rotation),
-    isoProject(x, y, z + s, scale, rotation),
-    isoProject(x + s, y, z + s, scale, rotation),
-    isoProject(x + s, y + s, z + s, scale, rotation),
-    isoProject(x, y + s, z + s, scale, rotation),
+    isoProject(x + 1, y, z, scale, rotation),
+    isoProject(x + 1, y + 1, z, scale, rotation),
+    isoProject(x, y + 1, z, scale, rotation),
+    isoProject(x, y, z + 1, scale, rotation),
+    isoProject(x + 1, y, z + 1, scale, rotation),
+    isoProject(x + 1, y + 1, z + 1, scale, rotation),
+    isoProject(x, y + 1, z + 1, scale, rotation),
   ]
+  const strokeWidth = active ? 1.65 : 0.9
 
   return (
-    <g opacity={opacity}>
-      {/* Top face */}
-      <polygon
-        points={`${v[4].sx},${v[4].sy} ${v[5].sx},${v[5].sy} ${v[6].sx},${v[6].sy} ${v[7].sx},${v[7].sy}`}
-        fill="none" stroke={color} strokeWidth={strokeWidth}
-      />
-      {/* Left face */}
-      <polygon
-        points={`${v[0].sx},${v[0].sy} ${v[3].sx},${v[3].sy} ${v[7].sx},${v[7].sy} ${v[4].sx},${v[4].sy}`}
-        fill="none" stroke={color} strokeWidth={strokeWidth * 0.6}
-      />
-      {/* Right face */}
-      <polygon
-        points={`${v[1].sx},${v[1].sy} ${v[5].sx},${v[5].sy} ${v[6].sx},${v[6].sy} ${v[2].sx},${v[2].sy}`}
-        fill="none" stroke={color} strokeWidth={strokeWidth * 0.4}
-      />
-      {/* Vertical edge */}
-      <line x1={v[0].sx} y1={v[0].sy} x2={v[4].sx} y2={v[4].sy} stroke={color} strokeWidth={strokeWidth} />
+    <g opacity={active ? 1 : 0.68}>
+      <polygon points={`${vertices[4].sx},${vertices[4].sy} ${vertices[5].sx},${vertices[5].sy} ${vertices[6].sx},${vertices[6].sy} ${vertices[7].sx},${vertices[7].sy}`} fill={active ? color : "none"} fillOpacity={active ? 0.09 : 0} stroke={color} strokeWidth={strokeWidth} />
+      <polygon points={`${vertices[0].sx},${vertices[0].sy} ${vertices[3].sx},${vertices[3].sy} ${vertices[7].sx},${vertices[7].sy} ${vertices[4].sx},${vertices[4].sy}`} fill={active ? color : "none"} fillOpacity={active ? 0.025 : 0} stroke={color} strokeWidth={strokeWidth * 0.62} />
+      <polygon points={`${vertices[1].sx},${vertices[1].sy} ${vertices[5].sx},${vertices[5].sy} ${vertices[6].sx},${vertices[6].sy} ${vertices[2].sx},${vertices[2].sy}`} fill={active ? color : "none"} fillOpacity={active ? 0.018 : 0} stroke={color} strokeWidth={strokeWidth * 0.46} />
+      <line x1={vertices[0].sx} y1={vertices[0].sy} x2={vertices[4].sx} y2={vertices[4].sy} stroke={color} strokeWidth={strokeWidth} />
     </g>
   )
 }
 
-export function HeroSection({ onNavigate }: HeroSectionProps) {
-  const { isAutoRotating, toggleRotation, setRotationAngle } = useRotation()
-  const { resolvedTheme } = useTheme()
-  const [hoveredLevel, setHoveredLevel] = useState<string | null>(null)
-  const [activeLevelIndex, setActiveLevelIndex] = useState<number | null>(null)
-  const [defaultLevelId, setDefaultLevelId] = useState<string | null>(null)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
-  const [rotation, setRotation] = useState(0)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const animationRef = useRef<number | null>(null)
-  const hasSettledRef = useRef(false)
-  
+export function HeroSection({ mode, onModeChange, onNavigate }: HeroSectionProps) {
+  const { isAutoRotating, toggleRotation, rotationAngle, setRotationAngle } = useRotation()
+  const { setTheme, resolvedTheme } = useTheme()
   const mounted = useHydrated()
   const isDark = mounted && resolvedTheme === "dark"
-  
-  // Get level color based on theme
-  const getLevelColor = useCallback((level: typeof DRAWING_LEVELS[0]) => {
-    return isDark ? level.darkColor : level.color
-  }, [isDark])
+  const [activeLevelId, setActiveLevelId] = useState("F1")
+  const [rotation, setRotation] = useState(0)
+  const animationRef = useRef<number | null>(null)
 
-  // Is any level active - triggers expansion
-  const displayedLevelId = hoveredLevel ?? (activeLevelIndex !== null ? DRAWING_LEVELS[activeLevelIndex].id : defaultLevelId)
-  const isHovering = displayedLevelId !== null
+  const levelColor = useCallback((level: (typeof LEVELS)[number]) => (
+    isDark ? level.darkColor : level.color
+  ), [isDark])
 
-  // Sync rotation to parent context
   useEffect(() => {
-    if (setRotationAngle) setRotationAngle(rotation)
+    setRotationAngle(rotation)
   }, [rotation, setRotationAngle])
 
-  // Continuous rotation animation
   useEffect(() => {
-    if (!isAutoRotating) {
-      if (animationRef.current !== null) cancelAnimationFrame(animationRef.current)
-      return
-    }
+    if (!isAutoRotating || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    let previous = performance.now()
 
-    let lastTime = performance.now()
-    
     const animate = (time: number) => {
-      const delta = (time - lastTime) / 1000
-      lastTime = time
-      
-      setRotation(prev => (prev + delta * 8) % 360)
-
+      const delta = (time - previous) / 1000
+      previous = time
+      setRotation((value) => (value + delta * 4) % 360)
       animationRef.current = requestAnimationFrame(animate)
     }
 
     animationRef.current = requestAnimationFrame(animate)
-
     return () => {
       if (animationRef.current !== null) cancelAnimationFrame(animationRef.current)
     }
   }, [isAutoRotating])
 
-  useEffect(() => {
-    if (!mounted || hasSettledRef.current) return
-
-    const timer = setTimeout(() => {
-      setDefaultLevelId("F1")
-      hasSettledRef.current = true
-      if (isAutoRotating) toggleRotation()
-    }, 2200)
-
-    return () => clearTimeout(timer)
-  }, [mounted, isAutoRotating, toggleRotation])
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!containerRef.current) return
-    const rect = containerRef.current.getBoundingClientRect()
-    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2
-    const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2
-    setMousePos({ x, y })
-  }, [])
-
-  const handleLevelClick = (level: typeof DRAWING_LEVELS[0], index: number) => {
-    setDefaultLevelId(level.id)
-    setActiveLevelIndex(index)
-    setTimeout(() => {
-      if (onNavigate) onNavigate(level.section)
-      setActiveLevelIndex(null)
-    }, 400)
-  }
-
-  const activeLevelKeynote = displayedLevelId
-    ? DRAWING_LEVELS.find((level) => level.id === displayedLevelId) ?? null
-    : null
-
-  // Tower structure - COMPACT and STURDY like a real building model
-  const towerStructure = useMemo(() => {
-    const scale = 16 // Bigger cubes
-    
-    // F1: Wide solid base (OPERATIONS) - much denser
-    const f1: Array<{ x: number; y: number; z: number }> = []
-    for (let x = -5; x <= 5; x++) {
-      for (let y = -5; y <= 5; y++) {
+  const structures = useMemo(() => {
+    const base: Array<{ x: number; y: number; z: number }> = []
+    for (let x = -5; x <= 5; x += 1) {
+      for (let y = -5; y <= 5; y += 1) {
         if (Math.abs(x) + Math.abs(y) <= 7) {
-          f1.push({ x, y, z: 0 })
-          // Add depth - 2 layers
-          if (Math.abs(x) + Math.abs(y) <= 5) f1.push({ x, y, z: 1 })
+          base.push({ x, y, z: 0 })
+          if (Math.abs(x) + Math.abs(y) <= 5) base.push({ x, y, z: 1 })
         }
       }
     }
 
-    // F2: Core structure (SYSTEMS)
-    const f2: Array<{ x: number; y: number; z: number }> = []
-    for (let x = -4; x <= 4; x++) {
-      for (let y = -4; y <= 4; y++) {
+    const systems: Array<{ x: number; y: number; z: number }> = []
+    for (let x = -4; x <= 4; x += 1) {
+      for (let y = -4; y <= 4; y += 1) {
         if (Math.abs(x) + Math.abs(y) <= 5) {
-          f2.push({ x, y, z: 0 })
-          if (Math.abs(x) + Math.abs(y) <= 3) f2.push({ x, y, z: 1 })
+          systems.push({ x, y, z: 0 })
+          if (Math.abs(x) + Math.abs(y) <= 3) systems.push({ x, y, z: 1 })
         }
       }
     }
-    // Corner towers
-    for (let z = 0; z < 3; z++) {
-      f2.push({ x: -3, y: -3, z })
-      f2.push({ x: 3, y: -3, z })
-      f2.push({ x: -3, y: 3, z })
-      f2.push({ x: 3, y: 3, z })
+    for (let z = 0; z < 3; z += 1) {
+      systems.push({ x: -3, y: -3, z }, { x: 3, y: -3, z }, { x: -3, y: 3, z }, { x: 3, y: 3, z })
     }
 
-    // F3: Central tower (EXPERIMENTS)
-    const f3: Array<{ x: number; y: number; z: number }> = []
-    for (let x = -3; x <= 3; x++) {
-      for (let y = -3; y <= 3; y++) {
-        if (Math.abs(x) + Math.abs(y) <= 4) {
-          f3.push({ x, y, z: 0 })
-        }
+    const lab: Array<{ x: number; y: number; z: number }> = []
+    for (let x = -3; x <= 3; x += 1) {
+      for (let y = -3; y <= 3; y += 1) {
+        if (Math.abs(x) + Math.abs(y) <= 4) lab.push({ x, y, z: 0 })
       }
     }
-    // Rising core
-    for (let z = 0; z < 4; z++) {
-      for (let x = -1; x <= 1; x++) {
-        for (let y = -1; y <= 1; y++) {
-          f3.push({ x, y, z })
-        }
+    for (let z = 0; z < 4; z += 1) {
+      for (let x = -1; x <= 1; x += 1) {
+        for (let y = -1; y <= 1; y += 1) lab.push({ x, y, z })
       }
     }
 
-    // F4: Crown/beacon (CONTACT)
-    const f4: Array<{ x: number; y: number; z: number }> = []
-    for (let x = -2; x <= 2; x++) {
-      for (let y = -2; y <= 2; y++) {
-        if (Math.abs(x) + Math.abs(y) <= 3) {
-          f4.push({ x, y, z: 0 })
-        }
+    const contact: Array<{ x: number; y: number; z: number }> = []
+    for (let x = -2; x <= 2; x += 1) {
+      for (let y = -2; y <= 2; y += 1) {
+        if (Math.abs(x) + Math.abs(y) <= 3) contact.push({ x, y, z: 0 })
       }
     }
-    // Spire
-    for (let z = 1; z < 5; z++) {
-      f4.push({ x: 0, y: 0, z })
-    }
+    for (let z = 1; z < 5; z += 1) contact.push({ x: 0, y: 0, z })
 
-    return { f1, f2, f3, f4, scale }
+    return [base, systems, lab, contact]
   }, [])
 
-  // Level Y positions - COMPACT stacking (closer together)
-  const basePositions = [70, 20, -30, -80] // Tight stacking
-  const expandedPositions = [100, 30, -40, -120] // Spread on hover
-  
-  const getLevelY = (index: number) => {
-    return isHovering ? expandedPositions[index] : basePositions[index]
+  const levelPositions = [92, 28, -36, -100]
+  const activeLevel = LEVELS.find((level) => level.id === activeLevelId) ?? LEVELS[0]
+
+  const activateAndNavigate = (index: number) => {
+    const level = LEVELS[index]
+    setActiveLevelId(level.id)
+    onNavigate(level.section as HeroTarget)
   }
 
   return (
-    <section
-      ref={containerRef}
-      data-section="HERO"
-      className="relative w-full min-h-[72vh] md:min-h-[78vh] flex items-center justify-center overflow-hidden pt-0 pb-4"
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => setMousePos({ x: 0, y: 0 })}
-    >
-      {/* Level markers - left side */}
-      <nav className="absolute left-2 md:left-8 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2 md:gap-4">
-        {[...DRAWING_LEVELS].reverse().map((level, i) => {
-          const actualIndex = DRAWING_LEVELS.length - 1 - i
-          const isActive = displayedLevelId === level.id
-          return (
+    <section data-section="HERO" className="px-5 pb-10 pt-4 scroll-mt-4 md:px-10 md:pb-16 md:pt-6">
+      <div className="max-w-7xl">
+        <div className="hero-masthead flex min-h-11 flex-wrap items-center border-b border-border font-mono text-[9px] tracking-[0.09em] text-foreground/52">
+          <span className="hidden sm:block px-3 py-2 border-r border-border">{heroSectionContent.drawingNotes.projection}</span>
+          <span className="px-3 py-2 font-bold text-foreground/70">{heroSectionContent.name}</span>
+          <span className="px-3 py-2 ml-auto hidden sm:block">{heroSectionContent.drawingNotes.drawingNumber}</span>
+          <a href={portfolioActions.linkedin.href} target="_blank" rel="noopener noreferrer" className="px-3 py-2 border-l border-border min-h-11 inline-flex items-center hover:text-foreground">LINKEDIN ↗</a>
+          <a href={portfolioActions.substack.href} target="_blank" rel="noopener noreferrer" className="px-3 py-2 border-l border-border min-h-11 inline-flex items-center hover:text-foreground">NOTES ↗</a>
+          <button
+            type="button"
+            onClick={() => setTheme(isDark ? "light" : "dark")}
+            aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+            title={isDark ? "Switch to light theme" : "Switch to dark theme"}
+            className="min-h-11 px-3 border-l border-border inline-flex items-center gap-2 hover:text-foreground touch-manipulation"
+          >
+            {isDark ? (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" /></svg>
+            ) : (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" /></svg>
+            )}
+            <span>THEME</span>
+          </button>
+        </div>
+
+        <div className="grid lg:min-h-[730px] lg:grid-cols-[minmax(360px,0.82fr)_minmax(0,1.18fr)]">
+          <div className="flex flex-col p-5 md:p-8 lg:border-r lg:border-border lg:p-10">
+            <p className="font-mono text-[10px] tracking-[0.1em] text-pink-700 dark:text-pink-300">{heroSectionContent.role}</p>
+            <h1 className="mt-5 max-w-xl text-[2.55rem] leading-[0.93] tracking-[-0.065em] sm:text-[3.7rem] lg:text-[4.05rem]">
+              <span className="block">{heroSectionContent.headlineParts[0]}</span>
+              <span className="mt-2 block">{heroSectionContent.headlineParts[1]}</span>
+            </h1>
+            <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-foreground/70 md:text-[17px]">
+              {heroSectionContent.support}
+            </p>
             <button
-              key={level.id}
-              onClick={() => handleLevelClick(level, actualIndex)}
-              onMouseEnter={() => setHoveredLevel(level.id)}
-              onMouseLeave={() => setHoveredLevel(null)}
-              onTouchStart={() => setHoveredLevel(level.id)}
-              onTouchEnd={() => { handleLevelClick(level, actualIndex); setHoveredLevel(null) }}
-              className="group flex items-center gap-2 text-left cursor-pointer min-h-[44px] min-w-[44px] touch-manipulation"
-              style={{
-                transform: mounted ? "translateX(0)" : "translateX(-20px)",
-                opacity: mounted ? 1 : 0,
-                transition: `all 0.4s ease ${i * 80 + 400}ms`,
-              }}
+              type="button"
+              onClick={() => onNavigate("work")}
+              className="group mt-7 inline-flex min-h-11 w-fit items-center gap-4 border-b border-foreground/45 font-mono text-[9px] tracking-[0.12em] transition-colors hover:border-pink-700 hover:text-pink-700 dark:hover:border-pink-300 dark:hover:text-pink-300"
             >
-              <span
-                className="text-[11px] font-mono tracking-[0.15em] transition-all duration-300 w-6"
-                style={{
-                  color: isActive ? getLevelColor(level) : "var(--foreground)",
-                  opacity: isActive ? 1 : 0.4,
-                  textShadow: isActive ? `0 0 12px ${getLevelColor(level)}` : "none",
-                }}
-              >
-                {level.id}
-              </span>
-              <span
-                className="h-px transition-all duration-300 ease-out hidden md:block"
-                style={{
-                  width: isActive ? 56 : 16,
-                  backgroundColor: isActive ? getLevelColor(level) : "var(--border)",
-                  boxShadow: isActive ? `0 0 8px ${getLevelColor(level)}` : "none",
-                }}
-              />
+              VIEW SELECTED WORK
+              <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-y-0.5">↓</span>
             </button>
-          )
-        })}
-      </nav>
 
-      {/* Main tower - LARGER */}
-      <div
-        className="relative w-full max-w-4xl mx-auto px-4 -mt-10 md:-mt-6"
-        style={{
-          transform: `translate(${mousePos.x * 6}px, ${mousePos.y * 4 - 8}px)`,
-          transition: "transform 0.4s ease-out",
-        }}
-      >
-        <svg
-          viewBox="-280 -200 560 400"
-          className="w-full h-auto"
-          style={{
-            overflow: "visible",
-            opacity: mounted ? 1 : 0,
-            transform: mounted ? "translateY(0) scale(1)" : "translateY(20px) scale(0.95)",
-            transition: "all 0.5s ease-out 0.2s",
-          }}
-        >
-          <defs>
-            {DRAWING_LEVELS.map((level) => (
-              <filter key={`glow-${level.id}`} id={`glow-${level.id}`} x="-100%" y="-100%" width="300%" height="300%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feFlood floodColor={getLevelColor(level)} floodOpacity="0.6" />
-                <feComposite in2="blur" operator="in" />
-                <feMerge>
-                  <feMergeNode />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            ))}
-          </defs>
-
-          {/* Construction/plane lines - FAINTER */}
-          <g style={{ opacity: isHovering ? 0.25 : 0.08, transition: "opacity 0.4s" }}>
-            <line x1="0" y1="-120" x2="25" y2="-220" stroke="#00d4ff" strokeWidth="0.5" />
-            <line x1="0" y1="-120" x2="80" y2="-200" stroke="#ff0066" strokeWidth="0.5" />
-            <line x1="0" y1="-120" x2="-60" y2="-180" stroke="#F5C842" strokeWidth="0.5" />
-            <line x1="0" y1="100" x2="120" y2="160" stroke="#00ff88" strokeWidth="0.5" />
-            <line x1="0" y1="100" x2="-90" y2="150" stroke="#9B6BC3" strokeWidth="0.5" />
-            <line x1="0" y1="-120" x2="0" y2="-240" stroke="#ffffff" strokeWidth="0.3" />
-          </g>
-
-          {/* F1: Base - OPERATIONS */}
-          <g
-            onMouseEnter={() => setHoveredLevel("F1")}
-            onMouseLeave={() => setHoveredLevel(null)}
-            onClick={() => handleLevelClick(DRAWING_LEVELS[0], 0)}
-            className="cursor-pointer"
-            filter={displayedLevelId === "F1" ? "url(#glow-F1)" : undefined}
-            style={{
-              transform: `translateY(${getLevelY(0) - basePositions[0]}px)`,
-              transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)",
-            }}
-          >
-            <rect x="-160" y={basePositions[0] - 30} width="320" height="100" fill="transparent" />
-            <g transform={`translate(0, ${basePositions[0]})`}>
-              {towerStructure.f1.map((c, i) => (
-                <IsoCube
-                  key={i}
-                  x={c.x} y={c.y} z={c.z}
-                  color={getLevelColor(DRAWING_LEVELS[0])}
-                  strokeWidth={displayedLevelId === "F1" ? 1.6 : 0.9}
-                  opacity={displayedLevelId === "F1" ? 1 : 0.75}
-                  scale={towerStructure.scale}
-                  rotation={rotation}
-                />
-              ))}
-            </g>
-          </g>
-
-          {/* F2: SYSTEMS */}
-          <g
-            onMouseEnter={() => setHoveredLevel("F2")}
-            onMouseLeave={() => setHoveredLevel(null)}
-            onClick={() => handleLevelClick(DRAWING_LEVELS[1], 1)}
-            className="cursor-pointer"
-            filter={displayedLevelId === "F2" ? "url(#glow-F2)" : undefined}
-            style={{
-              transform: `translateY(${getLevelY(1) - basePositions[1]}px)`,
-              transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)",
-            }}
-          >
-            <rect x="-140" y={basePositions[1] - 30} width="280" height="90" fill="transparent" />
-            <g transform={`translate(0, ${basePositions[1]})`}>
-              {towerStructure.f2.map((c, i) => (
-                <IsoCube
-                  key={i}
-                  x={c.x} y={c.y} z={c.z}
-                  color={getLevelColor(DRAWING_LEVELS[1])}
-                  strokeWidth={displayedLevelId === "F2" ? 1.6 : 0.9}
-                  opacity={displayedLevelId === "F2" ? 1 : 0.75}
-                  scale={towerStructure.scale}
-                  rotation={rotation}
-                />
-              ))}
-            </g>
-          </g>
-
-          {/* F3: BUILDS */}
-          <g
-            onMouseEnter={() => setHoveredLevel("F3")}
-            onMouseLeave={() => setHoveredLevel(null)}
-            onClick={() => handleLevelClick(DRAWING_LEVELS[2], 2)}
-            className="cursor-pointer"
-            filter={displayedLevelId === "F3" ? "url(#glow-F3)" : undefined}
-            style={{
-              transform: `translateY(${getLevelY(2) - basePositions[2]}px)`,
-              transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)",
-            }}
-          >
-            <rect x="-120" y={basePositions[2] - 30} width="240" height="80" fill="transparent" />
-            <g transform={`translate(0, ${basePositions[2]})`}>
-              {towerStructure.f3.map((c, i) => (
-                <IsoCube
-                  key={i}
-                  x={c.x} y={c.y} z={c.z}
-                  color={getLevelColor(DRAWING_LEVELS[2])}
-                  strokeWidth={displayedLevelId === "F3" ? 1.6 : 0.9}
-                  opacity={displayedLevelId === "F3" ? 1 : 0.75}
-                  scale={towerStructure.scale}
-                  rotation={rotation}
-                />
-              ))}
-            </g>
-          </g>
-
-          {/* F4: CONTACT */}
-          <g
-            onMouseEnter={() => setHoveredLevel("F4")}
-            onMouseLeave={() => setHoveredLevel(null)}
-            onClick={() => handleLevelClick(DRAWING_LEVELS[3], 3)}
-            className="cursor-pointer"
-            filter={displayedLevelId === "F4" ? "url(#glow-F4)" : undefined}
-            style={{
-              transform: `translateY(${getLevelY(3) - basePositions[3]}px)`,
-              transition: "transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)",
-            }}
-          >
-            <rect x="-80" y={basePositions[3] - 30} width="160" height="80" fill="transparent" />
-            <g transform={`translate(0, ${basePositions[3]})`}>
-              {towerStructure.f4.map((c, i) => (
-                <IsoCube
-                  key={i}
-                  x={c.x} y={c.y} z={c.z}
-                  color={getLevelColor(DRAWING_LEVELS[3])}
-                  strokeWidth={displayedLevelId === "F4" ? 1.6 : 0.9}
-                  opacity={displayedLevelId === "F4" ? 1 : 0.75}
-                  scale={towerStructure.scale}
-                  rotation={rotation}
-                />
-              ))}
-            </g>
-          </g>
-
-        </svg>
-      </div>
-
-      {activeLevelKeynote ? (
-        <div
-          className={`absolute left-4 right-4 top-5 z-20 transition-all duration-300 md:left-auto md:right-10 md:top-1/2 md:w-72 md:-translate-y-1/2 ${
-            activeLevelKeynote ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2 pointer-events-none"
-          }`}
-        >
-          <div className="space-y-3">
-            <div
-              className="bg-background/90 backdrop-blur-sm border-l-2 pl-3 pr-3 py-2 shadow-[8px_8px_0_rgba(0,0,0,0.05)]"
-              style={{ borderColor: getLevelColor(activeLevelKeynote) }}
-            >
-              <div className="flex items-center gap-2 mb-1">
-                <div
-                  className="w-2 h-2"
-                  style={{
-                    backgroundColor: getLevelColor(activeLevelKeynote),
-                    boxShadow: `0 0 6px ${getLevelColor(activeLevelKeynote)}`,
-                  }}
-                />
-                <span
-                  className="text-[8px] font-mono tracking-[0.2em]"
-                  style={{ color: getLevelColor(activeLevelKeynote) }}
-                >
-                  {activeLevelKeynote.id}
-                </span>
-              </div>
-              <div
-                className="text-xs font-mono font-bold tracking-wide"
-                style={{ color: getLevelColor(activeLevelKeynote) }}
-              >
-                {activeLevelKeynote.label}
-              </div>
-              <div className="text-[8px] font-mono text-foreground/62 mt-1 leading-relaxed">
-                {activeLevelKeynote.legend}
-              </div>
-            </div>
-
-            <div className="border border-border bg-background/92 backdrop-blur-sm shadow-[8px_8px_0_rgba(0,0,0,0.06)]">
-              <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
-                <span className="text-[8px] font-mono text-foreground/45 tracking-[0.2em]">
-                  KEY NOTE
-                </span>
-                <span
-                  className="text-[8px] font-mono tracking-[0.2em]"
-                  style={{ color: getLevelColor(activeLevelKeynote) }}
-                >
-                  {activeLevelKeynote.id}
-                </span>
-              </div>
-
-              <div className="space-y-2 px-3 py-3">
-                <div
-                  className="text-[10px] font-mono font-bold tracking-[0.08em]"
-                  style={{ color: getLevelColor(activeLevelKeynote) }}
-                >
-                  {activeLevelKeynote.keynote.title}
+            <div className="mt-auto pt-10">
+              <p className="mb-5 font-mono text-[10px] tracking-[0.09em] text-foreground/64">SELECT A LEVEL TO OPEN THE DRAWING → <span className="text-pink-700 dark:text-pink-300">F1 / SELECTED WORK</span></p>
+              <div className="border-t border-border pt-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between">
+                <div>
+                  <p className="font-mono text-[9px] tracking-[0.1em] text-foreground/48">DRAWING INFORMATION LAYER</p>
+                  <p className="mt-2 font-mono text-[10px] leading-relaxed text-foreground/62">{heroSectionContent.modeCopy[mode]}</p>
                 </div>
-                <p className="text-[9px] font-mono leading-relaxed text-foreground/62">
-                  {activeLevelKeynote.keynote.body}
-                </p>
+                <ViewModeToggle mode={mode} onChange={onModeChange} compact />
               </div>
             </div>
           </div>
-        </div>
-      ) : null}
 
-      {/* Bottom legend */}
-      <div
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-wrap justify-center gap-1 md:gap-3"
-        style={{
-          opacity: mounted ? 1 : 0,
-          transition: "opacity 0.4s ease 0.5s",
-        }}
-      >
-        {DRAWING_LEVELS.map((level, i) => (
-          <button
-            key={level.id}
-            onClick={() => handleLevelClick(level, i)}
-            onMouseEnter={() => setHoveredLevel(level.id)}
-            onMouseLeave={() => setHoveredLevel(null)}
-            className="flex items-center gap-1.5 group cursor-pointer px-2 py-2 min-h-[44px] touch-manipulation"
-          >
-            <div
-              className="w-2.5 h-2.5 md:w-2 md:h-2 border transition-all duration-200"
-              style={{
-                borderColor: getLevelColor(level),
-                backgroundColor: displayedLevelId === level.id ? getLevelColor(level) : "transparent",
-                boxShadow: displayedLevelId === level.id ? `0 0 8px ${getLevelColor(level)}` : "none",
-              }}
-            />
-            <span
-              className="text-[8px] md:text-[7px] font-mono tracking-[0.1em] transition-all duration-200"
-              style={{
-                color: displayedLevelId === level.id ? getLevelColor(level) : "var(--foreground)",
-                opacity: displayedLevelId === level.id ? 1 : 0.45,
-              }}
-            >
-              {level.label}
-            </span>
-          </button>
-        ))}
+          <div className="relative min-h-[620px] overflow-hidden lg:min-h-0">
+            <div className="absolute inset-x-0 top-0 flex min-h-11 items-center border-b border-border pl-4 font-mono text-[9px] tracking-[0.09em] text-foreground/50">
+              <span>VOXEL INDEX / FOUR OPERATING LAYERS</span>
+              <span className="ml-auto hidden sm:inline px-3">{activeLevel.id} / {activeLevel.label}</span>
+              <button
+                type="button"
+                onClick={toggleRotation}
+                aria-pressed={isAutoRotating}
+                aria-label={isAutoRotating ? "Pause tower rotation" : "Resume tower rotation"}
+                title={isAutoRotating ? "Pause tower rotation" : "Resume tower rotation"}
+                className="self-stretch min-w-11 px-3 border-l border-border inline-flex items-center gap-2 hover:text-foreground touch-manipulation"
+              >
+                <svg width="15" height="15" viewBox="0 0 48 48" style={{ transform: `rotate(${rotationAngle}deg)`, transition: isAutoRotating ? "none" : "transform 0.35s ease-out" }} aria-hidden="true">
+                  <circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  <polygon points="24,7 20,20 24,17 28,20" fill="currentColor" />
+                  <line x1="24" y1="29" x2="24" y2="41" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+                <span>{isAutoRotating ? "ROTATE ON" : "ROTATE OFF"}</span>
+              </button>
+            </div>
+
+            <div className="absolute inset-x-0 bottom-40 top-10 flex translate-x-[4%] translate-y-[3%] items-center justify-center px-1 sm:bottom-20 sm:px-4">
+              <div className="hero-name-overprint" aria-hidden="true">
+                <span>BRANDON</span>
+                <span>BARTLETT</span>
+              </div>
+              <svg viewBox="-300 -240 600 480" className="relative w-full max-h-full" aria-label="Interactive voxel tower">
+                <g opacity="0.12">
+                  <line x1="-230" y1="0" x2="230" y2="0" stroke="currentColor" strokeWidth="0.5" />
+                  <line x1="0" y1="-205" x2="0" y2="205" stroke="currentColor" strokeWidth="0.5" />
+                  <circle cx="0" cy="0" r="185" fill="none" stroke="currentColor" strokeWidth="0.4" strokeDasharray="2 8" />
+                </g>
+                <g pointerEvents="none" aria-hidden="true">
+                  <path
+                    key={activeLevel.id}
+                    className="hero-signal-line"
+                    d="M-255 168 L255 -168"
+                    pathLength="1"
+                    fill="none"
+                    stroke={levelColor(activeLevel)}
+                    strokeWidth="5"
+                    opacity="0.38"
+                  />
+                </g>
+                {LEVELS.map((level, index) => {
+                  const active = activeLevelId === level.id
+                  const y = levelPositions[index] + (active ? -8 : 0)
+                  return (
+                    <g
+                      key={level.id}
+                      transform={`translate(0 ${y})`}
+                      className="cursor-pointer"
+                      onMouseEnter={() => setActiveLevelId(level.id)}
+                      onClick={() => activateAndNavigate(index)}
+                      style={{ transition: "transform 220ms ease" }}
+                    >
+                      <title>{`${level.id} / ${level.label}`}</title>
+                      <rect x="-180" y="-23" width="360" height="46" fill="transparent" />
+                      <g pointerEvents="none">
+                        {structures[index].map((cube, cubeIndex) => (
+                          <IsoCube key={cubeIndex} {...cube} color={levelColor(level)} scale={18} rotation={rotation} active={active} />
+                        ))}
+                      </g>
+                    </g>
+                  )
+                })}
+              </svg>
+            </div>
+
+            <nav aria-label="Drawing index" className="absolute inset-x-0 bottom-0 grid grid-cols-2 border-t border-border bg-background sm:grid-cols-4">
+              {LEVELS.map((level, index) => {
+                const active = activeLevelId === level.id
+                return (
+                  <button
+                    key={level.id}
+                    type="button"
+                    onClick={() => activateAndNavigate(index)}
+                    onMouseEnter={() => setActiveLevelId(level.id)}
+                    onFocus={() => setActiveLevelId(level.id)}
+                    aria-current={active ? "location" : undefined}
+                    className="group min-h-[72px] border-b border-r border-border px-3 py-3 text-left hover:bg-secondary/35 focus-visible:bg-secondary/35 sm:border-b-0 sm:last:border-r-0"
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className="h-2.5 w-2.5 border" style={{ borderColor: levelColor(level), backgroundColor: active ? levelColor(level) : "transparent" }} />
+                      <span className="font-mono text-[9px] tracking-[0.1em] text-foreground/48">{level.id}</span>
+                      <strong className="font-mono text-[10px] tracking-[0.08em] font-normal">{level.label}</strong>
+                    </span>
+                  </button>
+                )
+              })}
+            </nav>
+          </div>
+        </div>
       </div>
     </section>
   )

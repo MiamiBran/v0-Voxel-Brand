@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { portfolioMetadata } from '@/lib/site-content'
 
-export const alt = 'Brandon Bartlett — Field Operations & Systems Builder'
+export const alt = 'Brandon Bartlett — Field Leader / Systems Builder'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -85,7 +85,7 @@ export default function OpenGraphImage() {
                 color: '#626264',
               }}
             >
-              FIELD OPERATIONS • SYSTEMS BUILDER
+              FIELD LEADER • SYSTEMS BUILDER
             </div>
           </div>
 
@@ -99,7 +99,7 @@ export default function OpenGraphImage() {
               letterSpacing: 2,
             }}
           >
-            <div>OPERATIONS / SYSTEMS / EXPERIMENTS</div>
+            <div>FIELD / SYSTEMS / OWNERSHIP</div>
             <div>{new URL(portfolioMetadata.siteUrl).hostname}</div>
           </div>
         </div>

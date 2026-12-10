@@ -10,9 +10,9 @@
   /* Warm paper palette */
   --background: oklch(0.935 0.008 85);
   --foreground: oklch(0.18 0.005 250);
-  --card: oklch(0.945 0.006 85);
+  --card: oklch(0.965 0.005 85);
   --card-foreground: oklch(0.18 0.005 250);
-  --popover: oklch(0.945 0.006 85);
+  --popover: oklch(0.965 0.005 85);
   --popover-foreground: oklch(0.18 0.005 250);
   --primary: oklch(0.18 0.005 250);
   --primary-foreground: oklch(0.945 0.006 85);
@@ -24,7 +24,7 @@
   --accent-foreground: oklch(0.98 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.82 0.006 85);
+  --border: oklch(0.76 0.008 85);
   --input: oklch(0.92 0.005 85);
   --ring: oklch(0.50 0.008 250);
 
@@ -36,9 +36,10 @@
 
   --radius: 0rem;
 
-  /* Grid lines - fine 40%, major 20% */
-  --grid-fine: oklch(0.88 0.003 85 / 0.4);
-  --grid-major: oklch(0.75 0.006 85 / 0.2);
+  /* Grid lines stay present without becoming the visual subject. */
+  --grid-fine: oklch(0.82 0.004 85 / 0.22);
+  --grid-major: oklch(0.66 0.008 85 / 0.14);
+  --signal-work: #c24b75;
 
   --sidebar: oklch(0.935 0.008 85);
   --sidebar-foreground: oklch(0.18 0.005 250);
@@ -83,6 +84,7 @@
   --sidebar-accent-foreground: oklch(0.90 0.01 260);
   --sidebar-border: oklch(0.38 0.025 260);
   --sidebar-ring: oklch(0.72 0.18 330);
+  --signal-work: #ff4d8d;
 }
 
 @theme inline {
@@ -152,12 +154,79 @@
 
 .paper-texture::before {
   content: '';
-  position: absolute;
+  position: fixed;
   inset: 0;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 0.03;
+  opacity: 0.024;
   pointer-events: none;
   z-index: 1;
+}
+
+/* Continuous document rail with one datum mark per real page section. */
+.portfolio-sheet__content > section[data-section] {
+  --section-datum-top: 0px;
+  position: relative;
+}
+
+.portfolio-sheet__content > section[data-section]::before,
+.portfolio-sheet__content > section[data-section]::after {
+  content: '';
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.portfolio-sheet__content > section[data-section]::before {
+  top: var(--section-datum-top);
+  left: -14px;
+  width: 9px;
+  height: 7px;
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+
+.portfolio-sheet__content > section[data-section]::after {
+  top: calc(var(--section-datum-top) + 3px);
+  left: -12px;
+  width: 5px;
+  height: 1px;
+  background: color-mix(in oklab, var(--foreground) 48%, transparent);
+}
+
+.portfolio-sheet__content > section[data-section='HERO'] {
+  --section-datum-top: 1rem;
+}
+
+.portfolio-sheet__content > section[data-section='WORK'],
+.portfolio-sheet__content > section[data-section='APPROACH'],
+.portfolio-sheet__content > section[data-section='LAB'],
+.portfolio-sheet__content > section[data-section='ABOUT'] {
+  --section-datum-top: 3rem;
+}
+
+@media (min-width: 768px) {
+  .portfolio-sheet__content > section[data-section]::before {
+    left: -29px;
+    width: 10px;
+    height: 8px;
+  }
+
+  .portfolio-sheet__content > section[data-section]::after {
+    left: -27px;
+    top: calc(var(--section-datum-top) + 3.5px);
+    width: 6px;
+  }
+
+  .portfolio-sheet__content > section[data-section='HERO'] {
+    --section-datum-top: 1.5rem;
+  }
+
+  .portfolio-sheet__content > section[data-section='WORK'],
+  .portfolio-sheet__content > section[data-section='APPROACH'],
+  .portfolio-sheet__content > section[data-section='LAB'],
+  .portfolio-sheet__content > section[data-section='ABOUT'] {
+    --section-datum-top: 5rem;
+  }
 }
 
 /* Section label in left margin — rotated text for wayfinding */
@@ -171,6 +240,127 @@
 .writing-vertical {
   writing-mode: vertical-rl;
   text-orientation: mixed;
+}
+
+/* One editorial overprint gives the cover a recognizable silhouette without
+   competing with the interactive tower. */
+.hero-name-overprint {
+  position: absolute;
+  top: 50%;
+  right: -0.08em;
+  display: flex;
+  transform: translateY(-50%);
+  flex-direction: column;
+  align-items: flex-end;
+  color: color-mix(in oklab, var(--foreground) 9%, transparent);
+  font-size: clamp(4.75rem, 8.5vw, 8.75rem);
+  font-weight: 800;
+  letter-spacing: -0.085em;
+  line-height: 0.74;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.hero-name-overprint span {
+  display: block;
+  transform: scaleX(0.72);
+  transform-origin: right center;
+}
+
+.hero-name-overprint span:first-child {
+  transform: scaleX(0.56);
+}
+
+.hero-name-overprint span:last-child {
+  color: transparent;
+  -webkit-text-stroke: 1.35px color-mix(in oklab, var(--foreground) 18%, transparent);
+  transform: scaleX(0.84);
+}
+
+@keyframes atlas-signal-lock {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.hero-signal-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: atlas-signal-lock 620ms cubic-bezier(.2, .8, .2, 1) forwards;
+}
+
+.work-folio-mark {
+  position: absolute;
+  right: -0.08em;
+  bottom: -0.22em;
+  transform: scaleX(0.72);
+  transform-origin: right bottom;
+  color: color-mix(in oklab, var(--foreground) 7%, transparent);
+  font-size: clamp(11rem, 20vw, 19rem);
+  font-weight: 800;
+  letter-spacing: -0.1em;
+  line-height: 0.72;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lab-signal-mark {
+  position: absolute;
+  right: 0;
+  bottom: -0.04em;
+  transform: scaleX(0.76);
+  transform-origin: right bottom;
+  color: color-mix(in oklab, #2d9b6e 10%, transparent);
+  font-size: clamp(8rem, 17vw, 15rem);
+  font-weight: 800;
+  letter-spacing: -0.1em;
+  line-height: 0.72;
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes evidence-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.evidence-foldout {
+  animation: evidence-unfold 180ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.evidence-foldout > figure {
+  border-top-width: 3px;
+  border-top-color: var(--signal-work);
+}
+
+.evidence-foldout[data-project='TRUE-02'] > figure {
+  border-top-color: #0099b3;
+}
+
+.source-crop,
+.source-loci {
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+  clip-path: polygon(0.35% 1.5%, 99.2% 0, 100% 96.5%, 0 100%);
+}
+
+@media (min-width: 768px) {
+  .source-crop {
+    transform: rotate(-0.38deg);
+  }
+
+  .source-loci {
+    transform: rotate(0.24deg);
+  }
+}
+
+.dark .evidence-foldout[data-project='TRUE-02'] > figure {
+  border-top-color: #00d9ff;
 }
 
 ::selection {
@@ -189,6 +379,28 @@
 
 html {
   scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Compass spin animation */
