@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react"
 import { KitchenSection } from "./kitchen-section"
 import { TowerIndex } from "./tower-index"
+import "./kitchen-detail.css"
 
 const destinations = ["work","approach","about","contact"] as const
 const docket = [
@@ -19,14 +20,14 @@ export function PortfolioCover({onNavigate, onInspect}: {
   const [section, setSection] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
-  const openKitchen = useCallback(() => {
-    opener.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null
+  const openKitchen = useCallback((trigger: HTMLElement | null) => {
+    opener.current = trigger
     setPreview(null)
     setSection(true)
     if(window.matchMedia("(max-width:767px)").matches) requestAnimationFrame(()=>stage.current?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"}))
   }, [])
   const select = useCallback((index:number) => {
-    if(index===0) openKitchen()
+    if(index===0) openKitchen(stage.current?.querySelector<HTMLButtonElement>(".tower-keys button") ?? null)
     else onNavigate(destinations[index])
   }, [openKitchen,onNavigate])
   const closeKitchen = () => {
@@ -38,10 +39,10 @@ export function PortfolioCover({onNavigate, onInspect}: {
       <p className="signature-kicker sheet-mono"><span aria-hidden="true">✛</span> Commercial field operations &amp; systems</p>
       <h1>Brandon <br/><em>Bartlett<span>.</span></em></h1>
       <p className="signature-statement">I make the handoff work.</p>
-      <p className="signature-note">I sequence commercial remodels and build software for shared work. On this kitchen job, the next trade depended on one floor release.</p>
-      <button className="section-opener" onClick={openKitchen} aria-expanded={section}><i aria-hidden="true">A</i><span>Open the kitchen section</span><b aria-hidden="true">↗</b></button>
+      <p className="signature-note">I coordinate commercial remodels and build software for shared work. On this kitchen job I defined when the flooring crew could take over.</p>
+      <button className="section-opener" onClick={event => section ? closeKitchen() : openKitchen(event.currentTarget)} aria-expanded={section} aria-controls="cover-drawing"><i aria-hidden="true">A</i><span>{section ? "Return to the tower" : "Open the kitchen section"}</span><b aria-hidden="true">↗</b></button>
     </div>
-    <div ref={stage} className="cover-stage">
+    <div id="cover-drawing" ref={stage} className="cover-stage">
       <div hidden={section}><TowerIndex onPreview={setPreview} onSelect={select}/></div>
       {section && <KitchenSection onInspect={onInspect} onReturn={closeKitchen}/>}
     </div>

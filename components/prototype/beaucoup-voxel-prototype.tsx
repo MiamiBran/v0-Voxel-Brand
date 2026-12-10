@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type MouseEvent } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react"
 import { labContent, portfolioActions, selectedWorkContent } from "@/lib/site-content"
 import { DraftingBoard, DraftingPanel, useDraftingBoard } from "./drafting-board"
 import { DitheredVoxelFooter } from "./dithered-voxel-footer"
@@ -13,17 +13,21 @@ import { DrawingIndex } from "./drawing-index"
 import { OperatingSequence } from "./operating-sequence"
 import { PortfolioCover } from "./portfolio-cover"
 import "../../app/prototype/prototype.css"
+import { evidenceSteps, focusSheetSection, moveToAddress, proofAddress, useProofAddress } from "./proof-address"
+import { ExpenseRecord, FieldRecord, LabRecord } from "./source-record"
 import "./portfolio-motion.css"
+import "./portfolio-records.css"
 
 type Target = "work" | "approach" | "lab" | "about" | "contact"
 const goTo = (target: Target) => {
-  const section = document.getElementById(target)
-  if (!section) return
-  section.tabIndex = -1
-  section.focus({ preventScroll: true })
-  section.scrollIntoView({
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-  })
+  moveToAddress("#" + target)
+  requestAnimationFrame(() => focusSheetSection(target, true))
+}
+const mobileLayout = "(max-width: 767px)"
+function subscribeToLayout(listener: () => void) {
+  const media = window.matchMedia(mobileLayout)
+  media.addEventListener("change", listener)
+  return () => media.removeEventListener("change", listener)
 }
 const projects = selectedWorkContent.projects
 const projectNotes: Record<string, { summary: string; systems: string; records: string[][] }> = {
@@ -37,12 +41,12 @@ const projectNotes: Record<string, { summary: string; systems: string; records: 
     ],
   },
   "TRUE-02": {
-    summary: "A local shared-housing build. I encoded house membership, expense approvals and weekly settlement in six contracts and a mobile interface.",
+    summary: "I built a shared-house ledger in six contracts. A large expense waits for majority approval. The local build passed 47 tests in five suites on December 10, 2026. Deployment remains unverified.",
     systems: "One house constitution governs four working modules.",
     records: [
       ["Foundation", "HouseConstitution defines membership. TrueMate supplies the house token."],
       ["Modules", "TrueMateLedger, SharedExpense, ChoreBounty and WeeklySettlement reference the shared foundation."],
-      ["Verification", "The July 2026 audit recorded 47 passing Foundry tests in five suites. The deployment record contained no transaction receipts."],
+      ["Verification", "The December 10, 2026 local run passed all 47 Foundry tests in five suites. The checked deployment record contained no transaction receipts."],
     ],
   },
 }
@@ -53,10 +57,11 @@ const labNotes: Record<string, string> = {
 }
 const rememberOpener = (event: MouseEvent<HTMLButtonElement>) => event.currentTarget.focus({ preventScroll: true })
 
-function RealityPortfolio() {
-  const { reality } = useReality()
+function RealityPortfolio({ onOpenIndex }: { onOpenIndex: () => void }) {
+  const { reality, cycleReality } = useReality()
   const { movedCount, reset } = useDraftingBoard()
-  const [inspected, setInspected] = useState<string | null>(null)
+  const phoneLayout = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(mobileLayout).matches, () => false)
+  const { id: inspected, step: evidenceStep } = useProofAddress()
   const [workId, setWorkId] = useState(projects[0].id)
   const [labId, setLabId] = useState(labContent.items[0].id)
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -79,12 +84,24 @@ function RealityPortfolio() {
   const lab = labContent.items.find(item => item.id === inspected)
   const notes = project ? projectNotes[project.id] : null
   const spec = project && notes ? reality === "systems" ? {headline: notes.systems, items: notes.records} : project[reality] : null
-  const inspect = (id: string) => {
+  const inspect = (id: string, step?: number) => {
     setComparing(false)
     if (projects.some(p => p.id === id)) setWorkId(id)
     else setLabId(id)
-    setInspected(id)
+    moveToAddress(proofAddress(id, step), true)
   }
+
+  const closeRecord = () => {
+    setComparing(false)
+    if (window.history.state?.sheetRecordOpened) {
+      window.history.back()
+    } else {
+      const target = lab ? "lab" : "work"
+      moveToAddress("#" + target, false, true)
+      requestAnimationFrame(() => focusSheetSection(target, false))
+    }
+  }
+  const compare = comparing && Boolean(project)
   return (<>
     <SheetPosition />
     <main ref={page} className="sheet-page">
@@ -95,15 +112,17 @@ function RealityPortfolio() {
         <div className="work-grid reality-panel-stack">
           <div className="project-stack">
             {projects.map((item, index) => <DraftingPanel key={item.id} id={item.id} label={item.id + " / " + (index === 0 ? "Field method" : "Local build")}>
-              <button className="case-button" aria-expanded={expanded === item.id} aria-controls={"case-detail-"+item.id}
+              <button className="case-button" aria-expanded={phoneLayout ? inspected === item.id : expanded === item.id}
+                aria-haspopup={phoneLayout ? "dialog" : undefined}
+                aria-controls={phoneLayout ? "project-sheet" : "case-detail-" + item.id}
                 onClick={e => {
                   rememberOpener(e)
-                  if (window.matchMedia("(max-width: 767px)").matches) inspect(item.id)
+                  if (phoneLayout) inspect(item.id)
                   else {setWorkId(item.id); setExpanded(expanded === item.id ? null : item.id)}
                 }}
                 onMouseEnter={() => {if (!expanded) setWorkId(item.id)}} onFocus={() => {if (!expanded) setWorkId(item.id)}}>
                 <h3>{item.title}</h3><p>{projectNotes[item.id].summary}</p>
-                <span className="inline-action">{expanded === item.id ? "Fold case" : "Open case"} <i aria-hidden="true">{expanded === item.id ? "−" : "↗"}</i></span>
+                <span className="inline-action">{!phoneLayout && expanded === item.id ? "Fold case" : "Open case"} <i aria-hidden="true">{expanded === item.id ? "−" : "↗"}</i></span>
               </button>
               <div className="case-fold" id={"case-detail-"+item.id} aria-hidden={expanded!==item.id} inert={expanded!==item.id} data-open={expanded===item.id}>
                 <div><div className="case-receipt">
@@ -116,53 +135,76 @@ function RealityPortfolio() {
           <ProofWorkbench sheet="F1" id={workId} onInspect={() => inspect(workId)} />
         </div>
       </section>
-      <OperatingSequence onInspect={()=>inspect("WTH-01")} />
+      <OperatingSequence onInspect={step => inspect("WTH-01", step)} />
       <section id="lab" data-section="LAB" className="sheet-section">
         <RealityDivider number={3} />
-        <h2 id="about" className="chapter-title">From the field to the lab.</h2>
+        <div id="about" className="about-intro">
+          <p className="sheet-mono source-label">About / Brandon Bartlett</p>
+          <h2 className="chapter-title">From the field to the lab.</h2>
+          <p className="section-deck">I coordinate commercial remodels. My work is making the status of a job clear enough for another shift to take it over.</p>
+          <div className="fit-records" aria-label="Professional fit and evidence">
+            <a href={proofAddress("WTH-01", 3)} onClick={e => {if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); inspect("WTH-01", 3)}}>
+              <span className="sheet-mono">Operations &amp; facilities</span><strong>Trade access, inspection holds and shift handoffs.</strong><i>Read the floor release ↗</i>
+            </a>
+            <a href={proofAddress("TRUE-02")} onClick={e => {if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); inspect("TRUE-02")}}>
+              <span className="sheet-mono">Systems implementation</span><strong>Approval rules, state transitions and tested software.</strong><i>Inspect the working local build ↗</i>
+            </a>
+          </div>
+        </div>
         <div className="lab-grid reality-panel-stack">
           <div>
-            <p className="section-deck">I lead commercial remodel coordination, from overhead inspections to night-shift handoffs. These studies explore how the same decisions can work in software.</p>
-            <DraftingPanel id="study-index" label="F3 / Study index">
-              <ul className="study-index">{labContent.items.map(item => <li key={item.id}>
-                <button onMouseEnter={() => setLabId(item.id)} onFocus={() => setLabId(item.id)}
-                  onClick={e => {rememberOpener(e); inspect(item.id)}} aria-haspopup="dialog">
+            <DraftingPanel id="study-index" label="F3 / Lab studies">
+              <ul className="study-index">{labContent.items.filter(item => item.id !== "LAB-03").map(item => <li key={item.id}>
+                <button className="study-select" aria-pressed={labId === item.id} aria-controls="lab-current"
+                  onMouseEnter={() => setLabId(item.id)} onFocus={() => setLabId(item.id)} onClick={() => setLabId(item.id)}>
                   <span><small className="sheet-mono">{item.classification}</small>{item.title}</span>
-                  <i aria-hidden="true">↗</i>
+                  <i aria-hidden="true">{labId === item.id ? "●" : "○"}</i>
                 </button>
+                {labId === item.id && <div className="study-preview"><p>{labNotes[item.id]}</p>
+                  <button type="button" aria-haspopup="dialog" className="inline-action" onClick={e => {rememberOpener(e); inspect(item.id)}}>Inspect study ↗</button>
+                </div>}
               </li>)}</ul>
             </DraftingPanel>
           </div>
+          <div id="lab-current">
           <ProofWorkbench sheet="F3" id={labId} onInspect={() => inspect(labId)} />
+          </div>
         </div>
       </section>
       <section id="contact" data-section="CONTACT" className="sheet-section contact-section">
         <RealityDivider number={4} />
-        <div className="contact-copy">
-          <h2 className="chapter-title">Get in touch.</h2>
-          <DraftingPanel id="contact-note" label="F4 / Role inquiries" className="contact-note">
-            <p>Field operations, facilities coordination and systems implementation.</p>
-          </DraftingPanel>
-          <a className="sheet-action" href={portfolioActions.linkedin.href} target="_blank" rel="noreferrer">Contact Brandon <span aria-hidden="true">↗</span></a>
-        </div>
+        <DraftingPanel id="contact-note" label="F4 / Correspondence" className="contact-note">
+          <div className="contact-invitation">
+            <h2 className="chapter-title">Bring me the handoff.</h2>
+            <div><p>Hiring for field operations or systems implementation? Tell me what the next team needs to take over and where the handoff breaks down.</p>
+              <nav aria-label="Contact and writing"><a className="sheet-action" href={portfolioActions.linkedin.href} target="_blank" rel="noreferrer">Find Brandon on LinkedIn ↗</a>
+                <a className="inline-action" href={portfolioActions.substack.href} target="_blank" rel="noreferrer">Read my field notes ↗</a></nav>
+            </div>
+          </div>
+        </DraftingPanel>
       </section>
     </main>
     <DitheredVoxelFooter movedCount={movedCount} onResetGrid={reset} onNavigate={goTo} onHoverTag={() => {}} />
-    <ProjectSheet open={Boolean(inspected)} title={project?.title ?? lab?.title ?? "Proof plate"}
-      eyebrow={(project?.id ?? lab?.id ?? "") + " / " + (project?.classification ?? lab?.classification ?? "")} onClose={() => setInspected(null)}>
+    <ProjectSheet open={Boolean(inspected)} title={compare ? "Two ways to release work" : project?.title ?? lab?.title ?? "Proof plate"}
+      eyebrow={compare ? "Compare / Win the Handoff + Truemate" : (inspected ?? "") + " / " + (project?.classification ?? lab?.classification ?? "")}
+      onClose={closeRecord} onOpenIndex={onOpenIndex} reality={reality} onCycleReality={cycleReality}
+      focusTarget={evidenceStep >= 0 ? "record-" + evidenceSteps[evidenceStep] : undefined}>
       {inspected && <>
+        {compare && <p className="compare-intro">What releases the next step? In the kitchen, the overhead inspection chain clears floor access. In Truemate, a majority approval releases a shared expense.</p>}
         <RealityProofPlate id={inspected} />
         {project && <div className="plate-compare">
-          <button className="inline-action" type="button" aria-expanded={comparing}
-            onClick={() => setComparing(!comparing)}>{comparing ? "Close comparison" : "Compare both cases"} <span aria-hidden="true">{comparing ? "−" : "+"}</span></button>
-          {comparing && <RealityProofPlate id={projects.find(item => item.id !== inspected)!.id} />}
+          <button className="inline-action" type="button" aria-expanded={compare} aria-controls="other-proof"
+            onClick={() => setComparing(!compare)}>{compare ? "Close comparison" : "Compare both cases"} <span aria-hidden="true">{compare ? "−" : "+"}</span></button>
+          <div id="other-proof">{compare && <RealityProofPlate id={projects.find(item => item.id !== inspected)!.id} />}</div>
         </div>}
+        {project?.id === "WTH-01" && <FieldRecord step={evidenceStep} />}
+        {project?.id === "TRUE-02" && <ExpenseRecord />}
         {spec && <div className="spec-notes"><h3>{spec.headline}</h3>
           <dl>{spec.items.map(([key, value]) => <div key={key}><dt className="sheet-mono">{key}</dt><dd>{value}</dd></div>)}</dl>
           {project?.id === "WTH-01" && <p className="spec-source">Reconstructed from private field notes. Identifiers and project outcomes are withheld.</p>}
-          {project?.id === "TRUE-02" && <p className="spec-source">Local working build. The July 2026 repository audit recorded 47 passing Foundry tests.</p>}
         </div>}
-        {lab && <p className="lab-note">{labNotes[lab.id]}</p>}
+        {lab && <LabRecord id={lab.id} />}
+        <a className="record-address" href={proofAddress(inspected, evidenceStep < 0 ? undefined : evidenceStep)}>Permalink to this record</a>
       </>}
     </ProjectSheet>
   </>)
@@ -171,7 +213,7 @@ function RealityPortfolio() {
 export function BeaucoupVoxelPrototype() {
   const [indexOpen, setIndexOpen] = useState(false)
   return <RealityProvider onOpenIndex={()=>setIndexOpen(true)}>
-    <DraftingBoard><RealityPortfolio /></DraftingBoard>
+    <DraftingBoard><RealityPortfolio onOpenIndex={() => setIndexOpen(true)} /></DraftingBoard>
     <DrawingIndex open={indexOpen} onClose={()=>setIndexOpen(false)} onNavigate={goTo}/>
   </RealityProvider>
 }

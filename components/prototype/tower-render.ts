@@ -42,9 +42,15 @@ function guides(ctx: CanvasRenderingContext2D, reality: Reality, angle: number) 
   } else if (reality === "plan") {
     line(ctx, [[65,80],[65,388]])
     ctx.stroke()
-    for (const y of levels) {
+    const labels = ["F1", "F2", "F3", "F4"]
+    for (const [i,y] of levels.entries()) {
       line(ctx, [[60,y+4],[70,y-4]])
       ctx.stroke()
+      ctx.save()
+      ctx.fillStyle = floorNotes[i].ink
+      ctx.font = '9px "Space Mono", monospace'
+      ctx.fillText(labels[i], 38, y + 3)
+      ctx.restore()
     }
     ctx.font = '8px "Space Mono", monospace'
     ctx.fillStyle = "#677067"
@@ -108,13 +114,19 @@ function scaffold(ctx: CanvasRenderingContext2D, projectPoint: (p: Point) => Scr
   }
 }
 
-export function drawTower(ctx: CanvasRenderingContext2D, reality: Reality, pose: Pose, hits: (SVGPolygonElement | null)[]) {
+export type FloorPick = { faces: Path2D; offset: ScreenPoint }
+
+export function drawTower(
+  ctx: CanvasRenderingContext2D, reality: Reality, pose: Pose,
+  hits: (SVGPolygonElement | null)[], picks: FloorPick[],
+) {
   const {angle, lift, pull, target, time} = pose
   const sin = Math.sin(angle * Math.PI / 180)
   const cos = Math.cos(angle * Math.PI / 180)
   const system = reality === "systems"
   const field = reality === "field"
   const tilt = tiltByReality[reality]
+  const smallDrawing = ctx.canvas.clientWidth < 420
   ctx.clearRect(0,0,towerSize.width,towerSize.height)
   guides(ctx,reality,angle)
   ctx.lineJoin = "round"
@@ -136,12 +148,21 @@ export function drawTower(ctx: CanvasRenderingContext2D, reality: Reality, pose:
     ctx.translate(xShift,yShift)
     const muted = target !== null && target !== i
     ctx.globalAlpha = muted ? .62 : 1
+    const silhouette = new Path2D()
+    picks[i] = { faces: silhouette, offset: [xShift, yShift] }
     const faces = visibleFaces(floor,sin,cos,system)
     for (const face of faces) {
       const vertices = face.corners.map(projectPoint)
       const top = face.normal[2] === 1
       const front = face.normal[1] !== 0
       const backFacing = face.normal[0]*sin+face.normal[1]*cos < -.001 && !top
+      if (!backFacing) {
+        // Front-facing faces share a winding. Their paths give us the painted
+        // silhouette, including the notches in the spire and the raised piers.
+        silhouette.moveTo(...vertices[0])
+        for (const vertex of vertices.slice(1)) silhouette.lineTo(...vertex)
+        silhouette.closePath()
+      }
       line(ctx,vertices,true)
       if (system) {
         ctx.lineWidth = top ? .75 : .7
@@ -149,9 +170,9 @@ export function drawTower(ctx: CanvasRenderingContext2D, reality: Reality, pose:
         ctx.stroke()
         continue
       }
-      ctx.fillStyle = top
-        ? (field ? "#d2d1bb" : "#f9f5e8")
-        : field ? (front ? "#c2b8a3" : note.shadow) : front ? note.light : note.shadow
+      ctx.fillStyle = field
+        ? top ? "#d2d1bb" : front ? "#c2b8a3" : note.shadow
+        : "#f3f0e7"
       ctx.fill()
       if (field && !top && !front) {
         ctx.strokeStyle = "#334441"
@@ -161,8 +182,8 @@ export function drawTower(ctx: CanvasRenderingContext2D, reality: Reality, pose:
           ctx.stroke()
         }
       }
-      if (top && (!field || i===target)) {
-        ctx.globalAlpha *= amount > .1 ? .5 : .22
+      if (top && i === target) {
+        ctx.globalAlpha *= field ? .44 : .13 * amount
         ctx.fillStyle = note.light
         line(ctx,vertices,true)
         ctx.fill()
@@ -170,7 +191,7 @@ export function drawTower(ctx: CanvasRenderingContext2D, reality: Reality, pose:
       }
       line(ctx,vertices,true)
       ctx.strokeStyle = field ? "#374640" : note.ink
-      ctx.lineWidth = top ? .83 : .68
+      ctx.lineWidth = smallDrawing ? (top ? 1.22 : 1.05) : (top ? .9 : .77)
       ctx.stroke()
     }
     if (field && (i===0 || i===2)) scaffold(ctx,projectPoint,i,sin,cos)
@@ -181,6 +202,33 @@ export function drawTower(ctx: CanvasRenderingContext2D, reality: Reality, pose:
         const radius = v[2] > 1 ? 1.9 : 1.25
         ctx.fillRect(x-radius/2,y-radius/2,radius,radius)
       }
+    }
+    // Section A–A on the work floor becomes the cut in the kitchen drawing.
+    if (i === 0 && amount > .015) {
+      const start = projectPoint([-4.75, 0, 2.2])
+      const end = projectPoint([4.75, 0, 2.2])
+      ctx.save()
+      ctx.globalAlpha = amount
+      ctx.strokeStyle = system ? note.neon : note.ink
+      ctx.fillStyle = system ? "#08151c" : "#f7f4eb"
+      ctx.lineWidth = 1.7
+      ctx.setLineDash([9, 3, 2, 3])
+      line(ctx, [start, end])
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.font = 'bold 9px "Space Mono",monospace'
+      ctx.textAlign = "center"
+      for (const [x, y] of [start, end]) {
+        ctx.beginPath()
+        ctx.arc(x, y, 6.5, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+        ctx.save()
+        ctx.fillStyle = ctx.strokeStyle
+        ctx.fillText("A", x, y + 3)
+        ctx.restore()
+      }
+      ctx.restore()
     }
     // A plotted outline keeps the selected mass identifiable from any azimuth.
     if (amount > .01) {
@@ -211,7 +259,14 @@ export function drawTower(ctx: CanvasRenderingContext2D, reality: Reality, pose:
       ctx.rotate(-.22)
       ctx.strokeStyle = "#ab4b30"
       ctx.beginPath()
-      ctx.ellipse(0,0,12,7,0,0,Math.PI*2)
+      ctx.moveTo(-13, 0)
+      for (let n = 0; n < 8; n++) {
+        const a = Math.PI + n*Math.PI/4
+        const mid = a + Math.PI/8
+        const end = a + Math.PI/4
+        ctx.quadraticCurveTo(19*Math.cos(mid), 14*Math.sin(mid), 13*Math.cos(end), 8*Math.sin(end))
+      }
+      ctx.closePath()
       ctx.stroke()
       ctx.restore()
     }
@@ -222,6 +277,8 @@ export function drawTower(ctx: CanvasRenderingContext2D, reality: Reality, pose:
     }
     ctx.font = 'bold 12px "Space Mono", monospace'
     ctx.fillText("F"+(i+1),516,labelY+4)
+    ctx.font = '9px "Space Mono", monospace'
+    ctx.fillText(note.name.toUpperCase(),516,labelY+16)
     ctx.globalAlpha = 1
   }
 }

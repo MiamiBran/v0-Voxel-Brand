@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react"
 import { useReality } from "./reality-provider"
-import { drawTower } from "./tower-render"
+import { drawTower, type FloorPick } from "./tower-render"
 import { floorNotes, floors, hull, outlines, project, tiltByReality, towerSize, visibleFaces, zeroAngle } from "./tower-geometry"
 import "./tower-index.css"
 
@@ -17,13 +17,13 @@ const initial = floors.map((floor,i) => {
   const point = (p: Parameters<typeof project>[0]) => project(p,i,startSin,startCos,tiltByReality.plan)
   const drawing = visibleFaces(floor,startSin,startCos,false).map(face => {
     const vertices = face.corners.map(point)
-    return {d:"M"+vertices.map(p => p.map(n => n.toFixed(1)).join(" ")).join("L")+"Z", face:face.normal}
+    return "M"+vertices.map(p => p.map(n => n.toFixed(1)).join(" ")).join("L")+"Z"
   })
   return {drawing, hit:hull(outlines[i].map(point)).map(p => p.join(",")).join(" ")}
 })
 
 const overprint = [
-  ["Work","Selected"], ["Approach","Sequence"], ["About","Best fit"], ["Contact","Handoff"],
+  ["Kitchen","Release"], ["Field","Sequence"], ["Field","Practice"], ["Role","Inquiries"],
 ] as const
 
 const legend = {
@@ -51,9 +51,10 @@ export function TowerIndex({ onPreview, onSelect }: TowerIndexProps) {
   const root = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const hits = useRef<(SVGPolygonElement | null)[]>([])
+  const picks = useRef<FloorPick[]>([])
+  const picker = useRef<CanvasRenderingContext2D | null>(null)
   const angleOutput = useRef<HTMLOutputElement>(null)
   const [hovered,setHovered] = useState<number | null>(null)
-  const [opened, setOpened] = useState<number[]>([])
   const [automatic,setAutomatic] = useState(true)
   const [reduced,setReduced] = useState(false)
   const [departing,setDeparting] = useState<number | null>(null)
@@ -79,7 +80,6 @@ export function TowerIndex({ onPreview, onSelect }: TowerIndexProps) {
     setDeparting(index)
     repaint.current()
     timeout.current = setTimeout(() => {
-      setOpened(floors => floors.includes(index) ? floors : [...floors, index])
       onSelect(index)
       // F1 may replace the tower with a case plate. Other floors scroll away.
       motion.current.departure = null
@@ -99,6 +99,7 @@ export function TowerIndex({ onPreview, onSelect }: TowerIndexProps) {
     if (!figure || !surface) return
     const ctx = surface.getContext("2d")
     if (!ctx) return
+    picker.current ??= document.createElement("canvas").getContext("2d")
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
     const state = motion.current
     let visible = true
@@ -136,7 +137,7 @@ export function TowerIndex({ onPreview, onSelect }: TowerIndexProps) {
         const targetPull = state.departure===0 ? 1 : 0
         state.pull += (targetPull-state.pull)*blend
         if (Math.abs(targetPull-state.pull)>.002) easing = true
-        drawTower(ctx,reality,{ angle:state.angle, lift:state.lift, pull:state.pull, target:active, time:state.reduced ? 0 : now },hits.current)
+        drawTower(ctx,reality,{ angle:state.angle, lift:state.lift, pull:state.pull, target:active, time:state.reduced ? 0 : now },hits.current,picks.current)
         const degrees = String(Math.round((state.angle%360+360)%360)%360).padStart(3,"0")+"°"
         if (lastAngle!==degrees && angleOutput.current) angleOutput.current.textContent = degrees
         lastAngle = degrees
@@ -185,20 +186,32 @@ export function TowerIndex({ onPreview, onSelect }: TowerIndexProps) {
     }
   },[reality])
 
-  const floorAt = (element: EventTarget | null) => {
-    const value = element instanceof Element ? element.closest("[data-floor-hit]")?.getAttribute("data-floor-hit") : null
-    return value == null ? null : Number(value)
+  function floorAt(event: PointerEvent<SVGSVGElement>, keepPreview = false) {
+    const label = event.target instanceof SVGRectElement ? event.target.closest("[data-floor-hit]") : null
+    if (label) return Number(label.getAttribute("data-floor-hit"))
+
+    const bounds = event.currentTarget.getBoundingClientRect()
+    if (!bounds.width || !bounds.height || !picker.current) return null
+    const x = (event.clientX - bounds.left) * towerSize.width / bounds.width
+    const y = (event.clientY - bounds.top) * towerSize.height / bounds.height
+    for (let i = picks.current.length - 1; i >= 0; i--) {
+      const { faces, offset } = picks.current[i]
+      if (picker.current.isPointInPath(faces, x - offset[0], y - offset[1])) return i
+      // Let the pointer rest over the original printing while its floor lifts.
+      if (keepPreview && motion.current.hover === i && picker.current.isPointInPath(faces, x, y)) return i
+    }
+    return null
   }
   const pointerDown = (event: PointerEvent<SVGSVGElement>) => {
     if (!event.isPrimary || event.button!==0) return
-    drag.current = {id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,time:event.timeStamp,moved:false,floor:floorAt(event.target)}
+    drag.current = {id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,time:event.timeStamp,moved:false,floor:floorAt(event)}
     event.currentTarget.setPointerCapture(event.pointerId)
     motion.current.speed=0
   }
   const pointerMove = (event: PointerEvent<SVGSVGElement>) => {
     const pointer=drag.current
     if (!pointer) {
-      if (event.pointerType!=="touch") preview(floorAt(event.target))
+      if (event.pointerType!=="touch") preview(floorAt(event, true))
       return
     }
     if (pointer.id!==event.pointerId) return
@@ -234,7 +247,7 @@ export function TowerIndex({ onPreview, onSelect }: TowerIndexProps) {
     <figcaption id={title} className="tower-caption">
       <span>Voxel index <b>/ 01</b></span>
       {reality === "systems" && <ViewTime/>}
-      {reality === "field" && <span className="tower-punch">Floors opened {opened.length} / 4</span>}
+      {reality === "field" && <span className="tower-punch">Section A–A</span>}
       <span>{legend[reality]}</span>
     </figcaption>
     <div className="tower-stage">
@@ -247,16 +260,16 @@ export function TowerIndex({ onPreview, onSelect }: TowerIndexProps) {
         onPointerLeave={()=>{if(!drag.current) preview(null)}}>
         <g className="tower-print-fallback" pointerEvents="none">
           {initial.map((item,i)=><g key={i} stroke={labels[i].ink} strokeWidth=".8">
-            {item.drawing.map((face,j)=><path key={j} d={face.d} fill={face.face[2] ? "#faf5e9" : face.face[1] ? labels[i].light : labels[i].shadow}/>)}
+            {item.drawing.map((path,j)=><path key={j} d={path} fill="#f3f0e7"/>)}
           </g>)}
         </g>
         {initial.map((item,i)=><g key={i} data-floor-hit={i} className="tower-pick">
           <polygon points={item.hit} ref={node=>{hits.current[i]=node}} />
-          <rect x="505" y={[361,251,164,77][i]} width="42" height="34" />
+          <rect x="505" y={[361,251,164,77][i]} width="84" height="37" />
         </g>)}
       </svg>
     </div>
-    <div className="tower-instruments"><span className="tower-gesture">Drag to orbit</span>
+    <div className="tower-instruments"><span className="tower-gesture">Drag to orbit</span><span className="tower-touch-hint">Tap a floor to open</span>
       <output ref={angleOutput} aria-label="Tower azimuth">032°</output>
       <button type="button" aria-pressed={reduced ? undefined : automatic} aria-label={reduced ? "Rotate drawing by 15 degrees" : automatic ? "Pause automatic orbit" : "Start automatic orbit"} onClick={()=>{
         motion.current.auto=!automatic

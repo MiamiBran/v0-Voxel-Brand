@@ -1,0 +1,22 @@
+.kitchen-section .cut-line { color: var(--work-ink); }
+.cut-line path, .cut-line circle { fill: var(--card); stroke: currentColor; stroke-width: 1.5; }
+.kitchen-art .cut-line text { font-size: 10px; font-weight: 700; }
+.kitchen-art .kitchen-range { font-size: 10px; fill: var(--reality-muted); }
+
+@media (max-width: 767px) {
+  .kitchen-section .cutaway-head button,
+  .kitchen-section .cutaway-tabs button,
+  .kitchen-section .cutaway-body > .inline-action { min-height: 44px; }
+  .kitchen-section .cutaway-head button { min-width: 52px; }
+}
+
+@media (min-width: 560px) and (max-width: 767px) and (max-height: 480px) {
+  .sheet-section.portfolio-cover { display: grid; grid-template-columns: minmax(0,.95fr) minmax(0,1.05fr); gap: 12px 20px; align-items: center; }
+  .portfolio-cover .cover-signature h1 { font-size: clamp(44px,8.3vw,62px); margin-block: 10px; }
+  .portfolio-cover .cover-signature h1 br { display: initial; }
+  .portfolio-cover .cover-signature h1 em { padding-left: 0; }
+  .portfolio-cover .signature-statement { font-size: 18px; }
+  .portfolio-cover .signature-note { font-size: 12px; }
+  .portfolio-cover .cover-colophon { grid-column: 1/-1; }
+  .portfolio-cover[data-cutaway='true'] { display: flex; }
+}

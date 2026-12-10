@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type CSSProperties } from "react"
 import { useReality } from "./reality-provider"
 
 const marker: Record<string, string> = { work: "F1", approach: "F2", lab: "F3", contact: "F4" }
@@ -38,7 +38,7 @@ export function SheetPosition() {
   return (
     <aside className="sheet-position" data-cover={position.section === "top"} aria-label="Sheet position">
       <span>{marker[position.section] ?? "Cover"} / {position.section === "top" ? "Index" : position.section}</span>
-      <span className="sheet-position__meter" aria-hidden="true"><i style={{ width: position.percent + "%" }} /></span>
+      <span className="sheet-position__meter" aria-hidden="true"><i style={{ "--progress": position.percent / 100 } as CSSProperties} /></span>
       <span>{reality === "systems" ? "Y" : "Sheet"} {position.percent}%</span>
     </aside>
   )

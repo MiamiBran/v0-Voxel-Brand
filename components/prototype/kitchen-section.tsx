@@ -13,16 +13,26 @@ const captions = {
 function KitchenDrawing({ dust }: { dust: boolean }) {
   const { reality } = useReality()
   const hatch = useId().replace(/:/g, "")
-  if (reality === "systems") return <svg className="kitchen-art dependency-art" viewBox="0 0 540 235" role="img" aria-label="Dependency diagram connecting overhead trades to floor release and showing the timing exclusion between polishing and air balance">
-    <g className="kitchen-guide"><path d="M24 26H516M24 209H516M36 14V219M504 14V219" /></g>
-    <g className="kitchen-rule" fill="none">
-      <path className={dust ? "" : "kitchen-trace"} d="M50 72H480M244 72v69h88" />
-      <path className={dust ? "kitchen-trace" : ""} strokeDasharray="4 5" d="M399 72v69m-7 0h14m-14 7h14m-7 0v27" />
-      <path d="M323 137l8 4-8 4" />
+  if (reality === "systems") return <svg className="kitchen-art dependency-art" viewBox="0 0 540 235" role="img" aria-label="Finish the eight overhead stages to release the floor. Separate air balance from concrete polishing by week.">
+    <g className="kitchen-guide" fill="none"><path d="M24 26H516M24 209H516M36 14V219M504 14V219" /></g>
+    <g fill="none" className="kitchen-rule">
+      <path d="M62 86H473M474 86v62h-76" className={dust ? "" : "kitchen-trace"} />
+      <path d="m406 144-8 4 8 4" />
+      <path d="M240 86v45m-9 0h18m-18 8h18m-9 0v35h-58" className={dust ? "kitchen-trace" : ""} />
     </g>
-    {[["Hood",50],["Duct",146],["Inspections",244],["Air balance",399],["Final",484]].map(([label,x])=><g key={label}><rect x={Number(x)-5} y="67" width="10" height="10" className="kitchen-node"/><text x={x} y="53" textAnchor="middle">{label}</text></g>)}
-    <text x="65" y="147">Overhead complete</text><text x="272" y="165">Floor access</text>
-    <rect className="kitchen-node" x="394" y="175" width="10" height="10"/><text x="399" y="201" textAnchor="middle">Polishing</text>
+    {[
+      {x:62, label:"Hood + duct", range:"01–04"},
+      {x:240, label:"Fire / air / smoke", range:"05–07"},
+      {x:474, label:"Final", range:"08"},
+    ].map(node => <g key={node.range}>
+      <text x={node.x} y="50" textAnchor="middle">{node.label}</text>
+      <text className="kitchen-range" x={node.x} y="69" textAnchor="middle">{node.range}</text>
+      <rect x={node.x-4.5} y="81.5" width="9" height="9" className="kitchen-node"/>
+    </g>)}
+    <text x="380" y="172" textAnchor="middle">Release floor</text>
+    <rect className="kitchen-node" x="174" y="169" width="9" height="9"/>
+    <text x="157" y="171" textAnchor="end">Polishing</text>
+    <text className="kitchen-range" x="157" y="188" textAnchor="end">SEPARATE WEEK</text>
   </svg>
   return <svg className="kitchen-art" viewBox="0 0 540 235" role="img" aria-label="Illustrative kitchen section through the exhaust hood, overhead ductwork, cook line and floor">
     <defs><pattern id={hatch} width="7" height="7" patternUnits="userSpaceOnUse"><path d="M-1 1l2-2m-1 8 7-7m-1 8 2-2" stroke="currentColor" strokeWidth=".7" opacity=".6"/></pattern></defs>
@@ -40,6 +50,10 @@ function KitchenDrawing({ dust }: { dust: boolean }) {
       <path d={dust ? "M284 187h35l22-20h116" : "M271 90h45l21-21h125"} />
     </g>
     <text x="338" y={dust ? 158 : 61}>{dust ? "Polishing dust" : "Exhaust hood"}</text>
+    <g className="cut-line" aria-hidden="true">
+      <path d="M33 193h22m425 0h25" />
+      {[26,511].map(x => <g key={x}><circle cx={x} cy="193" r="8" /><text x={x} y="196.4" textAnchor="middle">A</text></g>)}
+    </g>
     <text x="340" y="217">Floor release</text>
   </svg>
 }
@@ -55,7 +69,7 @@ export function KitchenSection({ onReturn, onInspect }: {onReturn: () => void; o
       <p className="sheet-mono">Reconstructed field notes</p>
       <h2>Kitchen section</h2>
       <KitchenDrawing key={reality + constraint} dust={constraint === 1}/>
-      <div className="cutaway-tabs" aria-label="Release constraints">{["Overhead release","Dust conflict"].map((label,i)=><button key={label} onClick={()=>setConstraint(i)} aria-pressed={i===constraint}>{label}</button>)}</div>
+      <div className="cutaway-tabs" role="group" aria-label="Release constraints">{["Overhead release","Dust conflict"].map((label,i)=><button key={label} onClick={()=>setConstraint(i)} aria-pressed={i===constraint}>{label}</button>)}</div>
       <p className="cutaway-caption" aria-live="polite">{captions[reality][constraint]}</p>
       <details className="hood-sequence"><summary>Hood sequence <span>/ 08</span></summary><ol>{stages.map(label=><li key={label}>{label}</li>)}</ol></details>
       <button className="inline-action" onClick={onInspect}>Read the field case ↗</button>

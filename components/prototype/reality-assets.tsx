@@ -1,6 +1,6 @@
 "use client"
 
-import { useId } from "react"
+import { useId, useState, type CSSProperties } from "react"
 import { useReality } from "./reality-provider"
 import "./reality-assets.css"
 
@@ -19,7 +19,7 @@ export function RealityDivider({ number }: { number: 1 | 2 | 3 | 4 }) {
       ) : reality === "field" ? (
         <span>FIELD SHEET / {number}</span>
       ) : (
-        <span>SECTION [{number - 1}]</span>
+        <span>SECTION [{String(number).padStart(2, "0")}]</span>
       )}
     </div>
   )
@@ -38,7 +38,7 @@ const plates: Record<string, { name: string; nodes: string[]; note: string }> = 
       "Combined smoke",
       "Hood final",
     ],
-    note: "Overhead work precedes the floor closure.",
+    note: "C-01 · The overhead chain must finish before the flooring crew receives the area.",
   },
   "TRUE-02": {
     name: "Local contract build",
@@ -150,7 +150,7 @@ function ProofDetail({ id, reality }: { id: string; reality: "plan" | "field" | 
 function StateDiagram({ id, nodes, name }: { id: string; nodes: string[]; name: string }) {
   const marker = useId().replace(/:/g, "")
   const node = (x: number, y: number, label: string, index: number, width = 163) => (
-    <g key={label} transform={`translate(${x} ${y})`}>
+    <g key={label} className="proof-reading-node" style={{ "--stage": index } as CSSProperties} transform={`translate(${x} ${y})`}>
       <rect x="0" y="0" width={width} height="32" fill="var(--card)" stroke="currentColor" strokeWidth=".8" />
       <path d="M0 8V0h9" fill="none" stroke="#c8e79a" strokeWidth="2" />
       <text x={label.length > 15 ? 3 : 8} y="21" className="state-index">
@@ -239,7 +239,27 @@ function StateDiagram({ id, nodes, name }: { id: string; nodes: string[]; name: 
   )
 }
 
-export function RealityProofPlate({ id }: { id: string }) {
+function LinkedDetail({ id, systems, field }: { id: string; systems: boolean; field: boolean }) {
+  const software = id === "TRUE-02"
+  const heading = software ? "Large shared expense" : "Polishing and air balance"
+  return <div className="proof-inset" data-inset={systems ? "systems" : field ? "field" : "plan"}>
+    <h4>{heading}</h4>
+    {software ? <ol className="expense-flow" aria-label="Expense approval sequence">
+      <li><small>01 / PROPOSE</small><strong>Large expense</strong></li>
+      <li><small>02 / CHECK</small><strong>Majority approval</strong></li>
+      <li><small>03 / RELEASE</small><strong>Settle expense</strong></li>
+    </ol> : <div className="week-drawing">
+      <span></span><b>Week A</b><b>Week B</b>
+      <strong>Air balance</strong><i aria-label="Scheduled">●</i><i>—</i>
+      <strong>Concrete polish</strong><i>—</i><i aria-label="Scheduled">●</i>
+    </div>}
+    <p>{software ? systems ? "SharedExpense waits for the approval threshold before settlement." : field ? "The local test checks that a large expense waits for majority approval before settling." : "One roommate proposes the expense. The household must approve it before it can settle."
+      : systems ? "The two operations require separate weeks. Overlap violates the dust exclusion." : field ? "Polishing dust interferes with the air-balance test. Separate the windows when marking up the schedule." : "Two illustrative weeks show the separation. The actual job dates remain private."}</p>
+  </div>
+}
+
+function ProofPlateDrawing({ id }: { id: string }) {
+  const [inset, setInset] = useState(false)
   const { reality } = useReality()
   const plate = plates[id]
   if (!plate) return null
@@ -250,14 +270,19 @@ export function RealityProofPlate({ id }: { id: string }) {
     return { x: column === 0 ? 29 : 231, y: 114 + (plate.nodes.length <= 3 ? i : Math.floor(i / 2)) * 38 }
   })
   const h = pts[pts.length - 1].y + 34
+  const hasDetail = id === "WTH-01" || id === "TRUE-02"
   const issue = id === "WTH-01" ? 2 : id === "TRUE-02" ? 3 : 0
   return (
-    <figure className="reality-proof-plate" data-proof-render={reality} aria-label={plate.name}>
+    <figure className="reality-proof-plate" data-proof-render={reality} data-plate={id} aria-label={plate.name}>
       <figcaption>
         <b>{id}</b>
         <span>{field ? "FIELD MARKUP" : systems ? "DEPENDENCY VIEW" : "DRAWING REGISTER"}</span>
       </figcaption>
-      {systems ? (
+      {hasDetail && <div className="proof-view-picker" role="group" aria-label={plate.name + " drawings"}>
+        <button type="button" aria-pressed={!inset} onClick={() => setInset(false)}>{id === "WTH-01" ? "Overhead sequence" : "Contract map"}</button>
+        <button type="button" aria-pressed={inset} onClick={() => setInset(true)}>{id === "WTH-01" ? "Dust exclusion" : "Expense approval"}</button>
+      </div>}
+      {hasDetail && inset ? <LinkedDetail id={id} systems={systems} field={field} /> : systems ? (
         <StateDiagram id={id} name={plate.name} nodes={plate.nodes} />
       ) : (
         <svg viewBox={`0 0 420 ${h}`} role="img" aria-label={plate.name}>
@@ -271,7 +296,7 @@ export function RealityProofPlate({ id }: { id: string }) {
           {plate.nodes.map((name, i) => {
             const { x, y } = pts[i]
             return (
-              <g key={name}>
+              <g key={name} className="proof-reading-node" style={{ "--stage": i } as CSSProperties}>
                 {field ? (
                   <>
                     {i === issue && (
@@ -292,10 +317,11 @@ export function RealityProofPlate({ id }: { id: string }) {
                   </>
                 ) : (
                   <>
-                    <circle cx={x - 11} cy={y - 3} r="5" fill="none" stroke="currentColor" strokeWidth=".8" />
+                    <circle className="register-point" cx={x - 11} cy={y - 3} r="5" fill="none" stroke="currentColor" strokeWidth=".8" />
                     <path d={`M${x - 13} ${y - 3}h4`} stroke="currentColor" />
                   </>
                 )}
+                {field && <path className="field-reader" d={`M${x} ${y + 3}h${Math.min(132, name.length * 7)}`} stroke="var(--plate-red)" strokeWidth="1" />}
                 <text x={x + 2} y={y} className="proof-node">
                   {name}
                 </text>
@@ -310,13 +336,20 @@ export function RealityProofPlate({ id }: { id: string }) {
         </svg>
       )}
       <p>
-        {field && <b className="revision-ref">△ 1 </b>}
-        {field && id === "WTH-01"
+        {field && !inset && <b className="revision-ref">△ 1 </b>}
+        {inset && id === "TRUE-02" ? <><span>Local test · SharedExpense.t.sol</span><code className="proof-test-name">testLargeExpenseWaitsForMajorityApprovalThenSettles()</code></>
+          : inset && id === "WTH-01" ? "C-02 · Reconstructed from private field notes."
+          : field && id === "WTH-01"
           ? "Clear the wrap inspection before scheduling the second wrap."
           : field && id === "TRUE-02"
-            ? "SharedExpense verification comes from local tests."
+            ? "Local Foundry run · December 10, 2026. All 47 tests passed across five suites."
             : plate.note}
       </p>
     </figure>
   )
+}
+
+
+export function RealityProofPlate({ id }: { id: string }) {
+  return <ProofPlateDrawing key={id} id={id} />
 }

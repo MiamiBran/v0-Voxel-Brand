@@ -1,0 +1,66 @@
+Truemate · Local test receipt
+10 December 2026
+
+Runner: Foundry, forge test --offline
+Scope: local contracts, five suites. No network deployment is part of this run.
+Test source: test/SharedExpense.t.sol
+Source SHA-256: a7d49ccc756c9e75d334782bbe961830515ef63efce8727d2e3c8791c2f5ee08
+
+Ran 10 tests for test/TrueMate.t.sol:TrueMateTest
+[PASS] testAdminCanBurnTrueThroughLedger() (gas: 251958)
+[PASS] testAdminCanIssueTrueToActiveMember() (gas: 240724)
+[PASS] testAdminCanIssueTrueToAllActiveMembers() (gas: 325185)
+[PASS] testCannotIssueToInactiveMember() (gas: 186181)
+[PASS] testLedgerCannotIssueUntilRegisteredAsHouseModule() (gas: 27980)
+[PASS] testMembersCanTransferTrue() (gas: 271054)
+[PASS] testMetadata() (gas: 23337)
+[PASS] testOnlyHouseAdminCanIssue() (gas: 176215)
+[PASS] testRejectsZeroAmountAndEmptyBatch() (gas: 180125)
+[PASS] testWalletCannotMintDirectly() (gas: 19003)
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 9.00ms (1.79ms CPU time)
+Ran 13 tests for test/HouseConstitution.t.sol:HouseConstitutionTest
+[PASS] testAdminCanDeactivateModule() (gas: 350721)
+[PASS] testAdminCanTransferAdminToActiveMember() (gas: 418749)
+[PASS] testAdminCanUpdateMemberShares() (gas: 425566)
+[PASS] testCannotInitializeTwice() (gas: 270905)
+[PASS] testCannotJoinBeforeHouseIsInitialized() (gas: 14203)
+[PASS] testCannotJoinTwiceWhileActive() (gas: 415945)
+[PASS] testCannotRemoveLastActiveMember() (gas: 269095)
+[PASS] testInitializeHouseCreatesFirstMemberAndAdmin() (gas: 281541)
+[PASS] testNewMembersAutoEnrollIntoActiveModules() (gas: 535073)
+[PASS] testOnlyAdminCanRegisterModulesAndEnrollMembers() (gas: 544198)
+[PASS] testOnlyAdminCanRemoveMembers() (gas: 412305)
+[PASS] testRejectsInvalidNamesAndShares() (gas: 424550)
+[PASS] testRoommatesCanSelfOnboard() (gas: 717779)
+Suite result: ok. 13 passed; 0 failed; 0 skipped; finished in 9.08ms (5.68ms CPU time)
+Ran 8 tests for test/SharedExpense.t.sol:SharedExpenseTest
+[PASS] testAdminCanRejectPendingExpense() (gas: 210684)
+[PASS] testCapitalExpenseAlwaysRequiresApproval() (gas: 221454)
+[PASS] testLargeExpenseWaitsForMajorityApprovalThenSettles() (gas: 393644)
+[PASS] testOnlyActiveMembersCanSubmit() (gas: 19921)
+[PASS] testProportionalShareSplitsUseHouseShareUnits() (gas: 346990)
+[PASS] testRejectsDuplicateApprovalsAndNonMembers() (gas: 207043)
+[PASS] testRejectsInvalidExpenseInput() (gas: 35241)
+[PASS] testSmallExpenseSettlesImmediatelyByEqualShares() (gas: 302641)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 9.00ms (1.75ms CPU time)
+Ran 8 tests for test/ChoreBounty.t.sol:ChoreBountyTest
+[PASS] testClaimProofAndCompletePaysClaimant() (gas: 351363)
+[PASS] testClaimedExpiredBountyRefundsPoster() (gas: 290892)
+[PASS] testExpiredBountyRefundsPoster() (gas: 259591)
+[PASS] testOnlyClaimantCanSubmitProofAndPosterCompletes() (gas: 342750)
+[PASS] testPostBountyEscrowsTrue() (gas: 273604)
+[PASS] testPosterCanCancelOpenBountyForRefund() (gas: 259188)
+[PASS] testRejectsInvalidActorsAndDoubleClaims() (gas: 315346)
+[PASS] testRejectsInvalidBountyInputAndMissingAllowance() (gas: 89482)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 9.03ms (2.65ms CPU time)
+Ran 8 tests for test/WeeklySettlement.t.sol:WeeklySettlementTest
+[PASS] testCanArchiveMultipleWeeks() (gas: 925196)
+[PASS] testOnlyHouseAdminCanSettle() (gas: 27435)
+[PASS] testPreviewSettlementShowsCurrentTargetsWithoutMutating() (gas: 62827)
+[PASS] testRejectsInvalidConstructorInput() (gas: 77164)
+[PASS] testRejectsMissingSettlementAndSnapshot() (gas: 418272)
+[PASS] testRemainderIsAssignedDeterministicallyByRosterOrder() (gas: 486330)
+[PASS] testSettleWeekArchivesNetPositionsAndResetsBalances() (gas: 504512)
+[PASS] testSettlementModuleMustBeActive() (gas: 1271440)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 9.03ms (2.24ms CPU time)
+Ran 5 test suites in 17.70ms (45.14ms CPU time): 47 tests passed, 0 failed, 0 skipped (47 total tests)

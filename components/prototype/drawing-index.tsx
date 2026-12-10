@@ -1,12 +1,14 @@
 "use client"
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { portfolioActions } from "@/lib/site-content"
+import { useReality } from "./reality-provider"
 import "./drawing-index.css"
 
 const sheets = [
   { id: "work", floor: "F1", title: "Selected work", caption: "Kitchen overhead", kind: "Field method", color: "#f398bc" },
   { id: "approach", floor: "F2", title: "Approach", caption: "Floor release", kind: "Operating sequence", color: "#80d7e1" },
-  { id: "about", floor: "F3", title: "About & lab", caption: "Shared ledger", kind: "Local build study", color: "#a2d497" },
+  { id: "about", floor: "F3", title: "About & lab", caption: "Working notes", kind: "Professional practice", color: "#a2d497" },
   { id: "contact", floor: "F4", title: "Contact", caption: "Field correspondence", kind: "Role inquiries", color: "#e4bd67" },
 ] as const
 
@@ -80,11 +82,24 @@ export function DrawingIndex({ open, onClose, onNavigate }: Props) {
   return open ? <OpenDrawingIndex onClose={onClose} onNavigate={onNavigate} /> : null
 }
 
+function readingFloor() {
+  const readingLine = window.innerHeight * .35
+  let current = -1
+  sheets.forEach((item, i) => {
+    const section = document.getElementById(item.id)
+    if (section && section.getBoundingClientRect().top <= readingLine) current = i
+  })
+  return current
+}
+
 function OpenDrawingIndex({ onClose, onNavigate }: Omit<Props, "open">) {
+  const { reality, cycleReality } = useReality()
+  const modeName = { plan: "Plan", field: "Field", systems: "System" }[reality]
   const dialog = useRef<HTMLDialogElement>(null)
   const closeKey = useRef<HTMLButtonElement>(null)
   const timer = useRef(0)
-  const [index, setIndex] = useState(0)
+  const [currentFloor] = useState(readingFloor)
+  const [index, setIndex] = useState(Math.max(0, currentFloor))
   const [leaving, setLeaving] = useState(false)
 
   useLayoutEffect(() => {
@@ -129,18 +144,30 @@ function OpenDrawingIndex({ onClose, onNavigate }: Omit<Props, "open">) {
       </header>
       <div className="sheet-directory__body">
         <nav className="sheet-directory__nav" aria-label="Portfolio sections">
-          {sheets.map((item, i) => <button key={item.id} type="button" className="sheet-directory__row"
+          {sheets.map((item, i) => <a key={item.id} href={"#" + item.id} className="sheet-directory__row"
+            aria-current={i === currentFloor ? "location" : undefined}
             data-active={index === i} style={{"--row": i, "--row-ink":item.color} as CSSProperties}
             onPointerEnter={e => {if (e.pointerType !== "touch") setIndex(i)}} onFocus={() => setIndex(i)}
-            onClick={() => {setIndex(i); dismiss(item.id)}}>
-            <span className="sheet-directory__number">{item.floor}</span>
+            onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+              event.preventDefault()
+              setIndex(i)
+              dismiss(item.id)
+            }}>
+            <span className="sheet-directory__number">{item.floor}{i === currentFloor && <i className="index-current" aria-hidden="true"/>}</span>
             <span className="sheet-directory__title"><span>{item.title}</span></span>
             <span aria-hidden="true" className="sheet-directory__arrow">↗</span>
-          </button>)}
+          </a>)}
         </nav>
         <div className="sheet-directory__proof"><IndexPlate index={index}/></div>
       </div>
-      <footer className="sheet-directory__foot"><span>Brandon Bartlett</span><span>Field operations &amp; systems</span></footer>
+      <footer className="sheet-directory__foot">
+        <button className="index-mode" type="button" onClick={cycleReality} aria-label={"Change reality. Current " + modeName}>Change reality <b>{modeName} ↻</b></button>
+        <div className="index-links">
+          <a href={portfolioActions.linkedin.href} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+          <a href={portfolioActions.substack.href} target="_blank" rel="noreferrer">Substack ↗</a>
+        </div>
+      </footer>
     </div>
   </dialog>
 }

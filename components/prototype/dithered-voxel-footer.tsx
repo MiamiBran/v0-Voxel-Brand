@@ -20,6 +20,13 @@ const highlightInk: Record<InspectionStatus, string> = {
   FAILED: "rgba(242, 76, 114, 0.48)",
 }
 
+const outcomeNotes: Record<InspectionStatus, string> = {
+  PASSED: "Bay released. The receiving crew can take the load.",
+  PARTIAL: "Partial release. Record the outstanding items.",
+  PENDING: "Hold the load in the bay pending inspection.",
+  FAILED: "Keep the bay closed. Correct the issue and reinspect.",
+}
+
 function penInk(status: InspectionStatus) {
   return status === "FAILED" ? "#8f1936" : "#152544"
 }
@@ -314,7 +321,6 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
         setSeated(delivered)
       }
       const inkTime = reducedMotion ? 2 : elapsed - 5.6 * 0.89
-      const pulse = isSeatedNow && !reducedMotion ? clamp(1 - inkTime, 0, 1) : 0
       const highlight = isSeatedNow ? clamp(inkTime / 0.9, 0, 1) : 0
 
       /* =====================================================================
@@ -878,14 +884,10 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
 
       const bgColor = [255, 255, 255]
       const inkColor = [32, 49, 46]
-      const cyanColor = [110, 130, 67]
       const accentColor = [166, 52, 37]
 
       const lightX = pointerRef.current.active ? pointerRef.current.nx * W : W * 0.45
       const lightY = pointerRef.current.active ? pointerRef.current.ny * H : H * 0.55
-      const pulseCenterX = targetSlotX + 28
-      const pulseCenterY = targetBaseY - 8
-      const pulseRadius = (1 - pulse) * 145
       const beaconOn = !reducedMotion && Math.sin(tSec * 3.2) > 0.35
 
       for (let py = 0; py < H; py += 1) {
@@ -899,15 +901,6 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
           const distLight = pointerRef.current.active ? Math.sqrt((px-lightX)**2+(py-lightY)**2) : 0
           const halo = pointerRef.current.active ? Math.max(0, 1 - distLight / 140) * 18 : 0
 
-          /* Completion alignment ring when bundle locks onto target stack */
-          let isPulse = false
-          if (pulse > 0.02) {
-            const dPulse = Math.hypot((px - pulseCenterX) * 0.82, (py - pulseCenterY) * 1.45)
-            if (Math.abs(dPulse - pulseRadius) < 4.5 && pulse * 240 > threshold) {
-              isPulse = true
-            }
-          }
-
           /* Tiny blinking crane apex aviation beacon */
           const isBeacon = beaconOn && Math.abs(py-apexY+2) < 3 && (px-craneX)**2+(py-apexY+2)**2 < 6.76
 
@@ -916,10 +909,6 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
             out[idx] = accentColor[0]
             out[idx + 1] = accentColor[1]
             out[idx + 2] = accentColor[2]
-          } else if (isPulse) {
-            out[idx] = cyanColor[0]
-            out[idx + 1] = cyanColor[1]
-            out[idx + 2] = cyanColor[2]
           } else {
             const adjusted = clamp(lum - halo * 0.35, 0, 255)
             const drawInk = adjusted < threshold
@@ -945,13 +934,11 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       if (hl > 0.01) {
         const hlColor = highlightInk[inspectionStatusRef.current]
         const pass1 = clamp(hl / 0.7, 0, 1)
-        const pass2 = clamp((hl - 0.35) / 0.55, 0, 1)
         const leaderT = clamp((hl - 0.55) / 0.45, 0, 1)
 
-        /* Pass 1: Broad chisel sweep across the newly staged material bundle & bay */
-        drawChiselHighlighter(pixels, targetSlotX - 10, targetBaseY - 24, 78, 25, pass1, -0.032, hlColor)
-        /* Pass 2: Quick lower pass along base dunnage & adjacent spotter datum */
-        drawChiselHighlighter(pixels, targetSlotX - 6, targetBaseY - 2, 102, 18, pass2, 0.018, hlColor)
+        // A narrow chisel mark follows the top edge of the seated bundle.
+        // Keep the steel and fork below it readable in the completed section.
+        drawChiselHighlighter(pixels, targetSlotX - 5, targetBaseY - 25, 72, 8, pass1, -0.035, hlColor)
 
         /* Hand-drawn pen leader pointing from highlighted area toward the inspector sign-off */
         if (leaderT > 0.02) {
@@ -988,7 +975,7 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
       ctx.imageSmoothingEnabled=false
       ctx.clearRect(0,0,canvas.width,canvas.height)
       ctx.drawImage(surface,0,0,canvas.width,canvas.height)
-      if(!reducedMotion) rafId=requestAnimationFrame(render)
+      if (!reducedMotion && elapsed < 7.2) rafId = requestAnimationFrame(render)
     }
 
     const redraw = () => {
@@ -1026,11 +1013,11 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
               pointerRef.current={nx:clamp((e.clientX-r.left)/r.width,0,1), ny:clamp((e.clientY-r.top)/r.height,0,1), active:true}
             }} onPointerLeave={()=>{pointerRef.current.active=false;onHoverTag?.("")}}/>
           {seated && <div className="footer-inspection">
-            <div className="inspection-legend">INSPECTION STUDY · BAY 04</div>
+            <div className="inspection-legend">BAY 04 / INSPECTION STUDY</div>
             <div className="inspection-signature" style={{color:penInk(inspectionStatus)}}>
                 <svg
                   viewBox="0 0 186 42"
-                  className="h-10 w-[166px] overflow-visible"
+                  className="signature-ink"
                   aria-label="Inspector signature: B. Bartlett"
                 >
                   <path
@@ -1065,12 +1052,24 @@ function HorizonScene({ reality, inspectionStatus, setInspectionStatus, onHoverT
                 </svg>
               <time ref={dateRef}/>
             </div>
-            <div role="group" aria-label="Mark inspection outcome" className="inspection-outcomes">
+            <div role="group" aria-label="Mark inspection outcome" className="inspection-outcomes"
+              onKeyDown={event => {
+                const delta = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : ["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 0
+                if (!delta) return
+                const keys = Array.from(event.currentTarget.querySelectorAll("button"))
+                const index = keys.indexOf(event.target as HTMLButtonElement)
+                if (index < 0) return
+                event.preventDefault()
+                const next = (index + delta + keys.length) % keys.length
+                setInspectionStatus(INSPECTION_STATUSES[next])
+                keys[next].focus()
+              }}>
               {INSPECTION_STATUSES.map(status=><button type="button" key={status} aria-pressed={inspectionStatus===status}
                 onClick={()=>setInspectionStatus(status)}>{status}
                 {inspectionStatus===status && <svg viewBox="0 0 88 30" preserveAspectRatio="none" aria-hidden="true"><path d="M 10 6 C 28 1, 68 1, 80 10 C 88 16, 82 27, 52 28 C 22 29, 3 23, 5 13 C 6 8, 16 4, 28 4" className="inspector-circle-stroke"/></svg>}
               </button>)}
             </div>
+            <p role="status" className="inspection-result">{outcomeNotes[inspectionStatus]}</p>
           </div>}
         </>}
       </div>
@@ -1093,7 +1092,6 @@ export function DitheredVoxelFooter({ movedCount, onResetGrid, onNavigate, onHov
         <nav aria-label="Footer navigation">
           <button type="button" onClick={()=>onNavigate("work")}>Selected work ↑</button>
           <button type="button" onClick={()=>onNavigate("lab")}>Lab &amp; about ↑</button>
-          <a href={portfolioActions.linkedin.href} target="_blank" rel="noreferrer">Contact on LinkedIn ↗</a>
           <a href={portfolioActions.substack.href} target="_blank" rel="noreferrer">Substack ↗</a>
           <button type="button" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>Back to cover ↑</button>
           {movedCount>0 && <button type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}

@@ -15,13 +15,17 @@ type ProjectSheetProps = {
   onClose: () => void
   title: string
   eyebrow?: string
+  onOpenIndex: () => void
+  onCycleReality: () => void
+  reality: "plan" | "field" | "systems"
+  focusTarget?: string
   children: ReactNode
 }
 
 const mobileViewport = "(max-width: 767px)"
 const swipeDistance = 72
 
-export function ProjectSheet({ open, onClose, title, eyebrow, children }: ProjectSheetProps) {
+export function ProjectSheet({ open, onClose, title, eyebrow, children, onOpenIndex, onCycleReality, reality, focusTarget }: ProjectSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const gripStart = useRef<{ id: number; y: number } | null>(null)
   const contentStart = useRef<{ x: number; y: number } | null>(null)
@@ -33,6 +37,7 @@ export function ProjectSheet({ open, onClose, title, eyebrow, children }: Projec
     if (!dialog || !open) return
 
     const opener = document.activeElement
+    const originHash = window.history.state?.sheetOrigin
     const { scrollX, scrollY } = window
     const root = document.documentElement
     const previousOverflow = root.style.overflow
@@ -51,12 +56,33 @@ export function ProjectSheet({ open, onClose, title, eyebrow, children }: Projec
       if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
         window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" })
       }
+      // Fragment traversal can focus its section after the dialog cleanup. Restore
+      // the control and reading place when Back actually returns to its opening URL.
+      if (typeof originHash === "string" && window.location.hash === originHash) {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (window.location.hash !== originHash || document.querySelector("dialog[open]")) return
+          if (opener instanceof HTMLElement && opener.isConnected && opener.getClientRects().length) {
+            opener.focus({ preventScroll: true })
+            window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" })
+          }
+        }))
+      }
       dialog.style.removeProperty("--pull-distance")
       gripStart.current = null
       contentStart.current = null
       startedOutside.current = false
     }
   }, [open])
+
+  useLayoutEffect(() => {
+    if (!open || !focusTarget) return
+    const target = document.getElementById(focusTarget)
+    const content = dialogRef.current?.querySelector<HTMLElement>(".project-sheet__content")
+    if (target && content?.contains(target)) {
+      target.focus({ preventScroll: true })
+      content.scrollTop += target.getBoundingClientRect().top - content.getBoundingClientRect().top - 16
+    }
+  }, [open, focusTarget])
 
   function startPull(event: PointerEvent<HTMLElement>) {
     if (!event.isPrimary || event.button !== 0 || !window.matchMedia(mobileViewport).matches) return
@@ -110,6 +136,7 @@ export function ProjectSheet({ open, onClose, title, eyebrow, children }: Projec
   return (
     <dialog
       ref={dialogRef}
+      id="project-sheet"
       className="project-sheet"
       aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose() }}
@@ -136,6 +163,10 @@ export function ProjectSheet({ open, onClose, title, eyebrow, children }: Projec
           <span aria-hidden="true">[×]</span>
         </button>
       </header>
+      <nav className="proof-tools" aria-label="Drawing tools">
+        <button type="button" onClick={onCycleReality}>Change reality · {reality === "systems" ? "System" : reality}</button>
+        <button type="button" aria-haspopup="dialog" onClick={e => {e.currentTarget.focus({preventScroll:true}); onOpenIndex()}}>Drawing index ↗</button>
+      </nav>
       <div
         className="project-sheet__content"
         onTouchStart={startContentSwipe}

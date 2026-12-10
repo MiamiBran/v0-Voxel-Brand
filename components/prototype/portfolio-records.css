@@ -1,0 +1,56 @@
+.about-intro { scroll-margin-top: 76px; }
+.about-intro .section-deck { max-width: 55ch; margin-block: 14px 25px; }
+.fit-records { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(16px,4vw,65px); border-block: 1px solid var(--border); margin-block: 16px 34px; }
+.fit-records a { display:grid; align-content:start; justify-items:start; gap:7px; padding:16px 0; color:var(--foreground); text-decoration:none; }
+.fit-records strong {font-weight:500; font-size:clamp(17px,1.35vw,21px);line-height:1.3;max-width:35ch}
+.fit-records i,.record-address,.receipt-source a { font-style:normal; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+.fit-records .sheet-mono,.source-label { color:var(--reality-accent); }
+.fit-records a:hover i { text-decoration-thickness:2px; }
+.study-index .study-select[aria-pressed="true"] { box-shadow:inset 3px 0 var(--reality-accent); }
+.study-preview { padding:0 20px 12px; }
+.study-preview p { max-width:47ch; line-height:1.45; font-size:15px; }
+.study-index .study-preview .inline-action { width:auto;padding:6px 0; font:700 11px var(--site-font-mono); }
+.lab-grid #lab-current { min-width:0; }
+.contact-invitation { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(20px,5vw,90px); padding:clamp(20px,4vw,64px); }
+.contact-invitation .chapter-title {margin:0;max-width:9ch}
+.contact-invitation p {font-size:clamp(16px,1.4vw,21px);line-height:1.45;max-width:42ch}
+.contact-invitation nav {display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px;margin-top:20px}
+.contact-invitation .inline-action {display:inline-flex; align-items:center;min-height:44px;text-underline-offset:3px;text-decoration:underline}
+.project-sheet[open] { grid-template-rows:auto auto minmax(0,1fr); }
+.project-sheet::backdrop { background:rgb(10 18 20 / 65%); }
+.proof-tools { display:flex;align-items:center;justify-content:space-between;border-block-end:1px solid var(--border);padding-inline:clamp(1.25rem,3vw,2.5rem); }
+.proof-tools button,.receipt-source summary {min-height:44px;cursor:pointer;font:700 11px/1.4 var(--site-font-mono);text-transform:uppercase;letter-spacing:.04em}
+.proof-tools button:hover {text-decoration:underline}
+.project-sheet .record-address {display:inline-flex;align-items:center;min-height:44px;margin-top:14px}
+.compare-intro {max-width:48ch;line-height:1.45;margin:0 0 20px;font-size:18px}
+.field-source,.expense-record,.lab-artifact {margin-block:25px;border-block-start:1px solid var(--foreground);padding-block:14px}
+.field-source__entry {display:grid;grid-template-columns: minmax(6rem,1fr) 3fr;gap:10px;padding:14px 0;border-bottom:1px solid var(--border);align-items:baseline}
+.field-source__entry[data-selected=true] {border-bottom-color:var(--reality-accent)}
+.field-source__entry h4 {font-family:var(--reality-display);font-size:clamp(24px,2.5vw,32px);line-height:1.15;margin-bottom:4px}
+.field-source__entry p,.expense-record p,.lab-artifact p {line-height:1.45}
+.expense-record h3,.lab-artifact h3 {font-size:clamp(26px,3.5vw,40px);line-height:1.1;margin:.5em 0}
+.expense-record .inline-action {min-height:44px;cursor:pointer}
+.expense-ticket {border-block:1px solid var(--border);padding:15px 0;margin-top:16px}
+.expense-ticket strong {display:block;font:400 26px/1.3 var(--reality-display);margin:3px 0 10px}
+.expense-votes {display:flex;gap:12px;flex-wrap:wrap;font:13px var(--site-font-mono)}
+.expense-status {display:inline-block;margin-top:13px;border:1px solid currentColor;padding:5px 10px;font:700 12px var(--site-font-mono)}
+.expense-status[data-approved=true] {color:var(--background);background:var(--foreground)}
+.receipt-source summary {display:list-item;padding-block:12px}
+.receipt-source code {display:block;overflow-wrap:anywhere;padding:12px 0}
+.receipt-source a {display:inline-flex;align-items:center;min-height:44px}
+.lab-artifact input {display:block;width:100%;min-height:44px;accent-color:var(--reality-accent)}
+.lab-artifact output {display:block;font:600 24px/1.4 var(--reality-display);margin:10px 0}
+.lab-artifact pre {padding:12px 0;border-block:1px solid var(--border);margin-block:12px}
+.commute-drawing i {display:block;height:7px;background:var(--foreground);margin-bottom:5px}
+.commute-drawing i+i {background:var(--reality-accent)}
+@media(max-width:767px){
+  .contact-invitation,.fit-records {grid-template-columns:1fr}
+  .fit-records {gap:0}
+  .fit-records a+a {border-top:1px solid var(--border)}
+  .field-source__entry {grid-template-columns:1fr;gap:4px}
+  .project-sheet__head {padding-block:10px}
+}
+@media(max-height:450px){ .project-sheet__head {padding-block:5px} .project-sheet__head h2 {font-size:24px} }
+/* The record has its own drawing controls. Clear the entire desktop instrument
+   rail while the sheet is open so the drawer edge never crops a live label. */
+.reality-sheet:has(.project-sheet[open]) > .reality-bar { visibility:hidden; }

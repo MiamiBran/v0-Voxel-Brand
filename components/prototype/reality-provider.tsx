@@ -8,6 +8,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react"
@@ -45,10 +46,11 @@ function SiteClock() {
     return () => window.clearInterval(timer)
   }, [])
 
+  const sameTime = times.local === times.site
   return (
-    <div className="reality-clock" role="timer" aria-label="Local and Eastern site time">
-      <span className="reality-clock__local">LOCAL <b>{times.local}</b></span>
-      <span className="reality-clock__site">SITE / ET <b>{times.site}</b></span>
+    <div data-shared={sameTime} className="reality-clock" role="timer" aria-label="Local and Eastern site time">
+      {!sameTime && <span className="reality-clock__local"><abbr title="Viewer’s local time">Local</abbr> <b>{times.local}</b></span>}
+      <span className="reality-clock__site"><span className="clock-site-long">{sameTime ? "Local + site / " : "Site / "}</span>{sameTime && <span className="clock-local-short">Local · </span>}<abbr title="America/New_York">ET</abbr> <b>{times.site}</b></span>
     </div>
   )
 }
@@ -102,6 +104,7 @@ function RealityBar({ switching, onOpenIndex }: { switching: boolean; onOpenInde
         <span className="reality-switch__label">CHANGE REALITY</span>
         <span className="reality-switch__mode" aria-hidden="true">
           <ScrambleLabel label={LABEL[reality]} switching={switching} />
+          <span className="reality-switch__next">→ {LABEL[NEXT[reality]]}</span>
         </span>
       </button>
       <div className="reality-bar__end">
@@ -168,14 +171,13 @@ function DraftingSurface({ reality }: { reality: Reality }) {
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill="url(#field-column-lines)" stroke="none" />
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <g key={i} transform={`translate(${45 + i * 320} 86)`} className="reality-column-bubble">
-              <circle r="10" /><text y="3" textAnchor="middle">{String.fromCharCode(65 + i)}</text>
-            </g>
-          ))}
-          <g className="reality-revision-cloud" transform="translate(62 460) rotate(-7)">
-            <path d="M0 0q-6-16 9-18 3-16 18-11 11-14 24-3 13-12 25 0 13-8 21 5 19-2 19 14 18 6 10 20 11 13-3 23 1 16-16 16-6 14-20 6-14 11-25 0-14 7-23-5-13 5-20-8-18-1-17-18Q-14 10 0 0Z" />
-          </g>
+          <svg x="100%" width="26" height="100%" overflow="visible">
+            {["A", "B", "C", "D"].map((letter, i) => (
+              <svg key={letter} x="-25" y={18 + i*22 + "%"} width="24" height="24" viewBox="-12 -12 24 24" className="reality-column-bubble">
+                <circle r="9" /><text y="3" textAnchor="middle">{letter}</text>
+              </svg>
+            ))}
+          </svg>
         </svg>
       )}
       {reality === "systems" && (
@@ -215,6 +217,48 @@ function InkWipe({ ink }: { ink: string }) {
   )
 }
 
+// The same drawing must stay on the reading line even when type wraps in a
+// different edition. Use the white space between preceding sheets first. If a
+// very narrow viewport runs out of space, retain the subject by scrolling.
+function readingAnchor(sheet: HTMLElement, atBottom: boolean) {
+  if (atBottom) return sheet.querySelector<HTMLElement>(".footer-docket")
+  const top = sheet.querySelector(".reality-bar")?.getBoundingClientRect().bottom ?? 0
+  const line = top + Math.min(54, window.innerHeight * .1)
+  let nearest: HTMLElement | null = null
+  let distance = Infinity
+  for (const mark of sheet.querySelectorAll<HTMLElement>("main :is(h1,h2,h3,.proof-workbench,.method-record,.operating-steps,.study-index), .footer-head")) {
+    const rect = mark.getBoundingClientRect()
+    if (!rect.height || rect.top > window.innerHeight || rect.bottom < top) continue
+    const gap = Math.abs(rect.top - line)
+    if (gap < distance) { nearest = mark; distance = gap }
+  }
+  return nearest
+}
+
+function registerReadingLine(sheet: HTMLElement, anchor: HTMLElement, documentTop: number) {
+  const sheets = [...sheet.querySelectorAll<HTMLElement>("main > .sheet-section")]
+  const current = anchor.closest(".sheet-section")
+  const index = current ? sheets.indexOf(current as HTMLElement) : sheets.length
+  const before = sheets.slice(0, Math.max(0, index))
+  for (const panel of sheets) panel.style.removeProperty("--edition-spacing")
+  const shift = documentTop - (anchor.getBoundingClientRect().top + window.scrollY)
+  if (Math.abs(shift) < 1 || !before.length) return
+
+  // Reserve a visible gutter between sheets when absorbing extra lines of type.
+  const room = before.map((panel, i) => {
+    const next = sheets[i + 1]
+    const lower = parseFloat(getComputedStyle(panel).paddingBottom)
+    const upper = next ? parseFloat(getComputedStyle(next).paddingTop) : 0
+    return Math.max(0, lower + upper - 18)
+  })
+  const totalRoom = room.reduce((sum, n) => sum + n, 0)
+  const amount = Math.max(shift, -totalRoom)
+  before.forEach((panel, i) => {
+    const weight = amount >= 0 ? 1 / before.length : room[i] / (totalRoom || 1)
+    panel.style.setProperty("--edition-spacing", (amount * weight) + "px")
+  })
+}
+
 type NativeTransition = { ready: Promise<void>; finished: Promise<void>; skipTransition: () => void }
 
 export function RealityProvider({ children, onOpenIndex }: { children: ReactNode; onOpenIndex?: () => void }) {
@@ -230,6 +274,20 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
   const timer = useRef(0)
   const native = useRef<NativeTransition | null>(null)
 
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const previous = root.dataset.reality
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    const previousTheme = theme?.content
+    root.dataset.reality = reality
+    if (theme && sheet.current) theme.content = getComputedStyle(sheet.current).getPropertyValue("--background").trim()
+    return () => {
+      if (previous === undefined) delete root.dataset.reality
+      else root.dataset.reality = previous
+      if (theme && previousTheme !== undefined) theme.content = previousTheme
+    }
+  }, [reality])
+
   const cycleReality = useCallback(() => {
     pending.current += 1
     if (busy.current) return
@@ -244,11 +302,23 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
         if (!current) return
         const x = window.scrollX
         const y = window.scrollY
-        // Reserve the visible address before changing type, geometry or content.
-        // The footer absorbs any space left by a shorter edition of the sheet.
-        current.style.setProperty("--reality-extent", `${y + document.documentElement.clientHeight}px`)
+        const atBottom = Math.abs(document.documentElement.scrollHeight - y - document.documentElement.clientHeight) < 2
+        const anchor = y > 0 ? readingAnchor(current, atBottom) : null
+        const documentTop = anchor ? anchor.getBoundingClientRect().top + y : undefined
+        current.style.removeProperty("--reality-extent")
         flushSync(() => setReality(value => NEXT[value]))
-        window.scrollTo({ left: x, top: y, behavior: "instant" })
+        let address = y
+        if (anchor?.isConnected && documentTop !== undefined) {
+          registerReadingLine(current, anchor, documentTop)
+          const remaining = anchor.getBoundingClientRect().top + window.scrollY - documentTop
+          if (Math.abs(remaining) > 2) address = Math.max(0, y + remaining)
+        } else {
+          for (const panel of current.querySelectorAll<HTMLElement>("[style*='--edition-spacing']")) {
+            panel.style.removeProperty("--edition-spacing")
+          }
+        }
+        current.style.setProperty("--reality-extent", (address + document.documentElement.clientHeight) + "px")
+        window.scrollTo({ left: x, top: address, behavior: "instant" })
       }
       function finish() {
         native.current = null
