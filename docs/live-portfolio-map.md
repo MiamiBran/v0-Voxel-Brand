@@ -1,37 +1,24 @@
-# Live Portfolio Map
+# Reality Engine portfolio map
 
-Route: `app/page.tsx`
+The isolated `prototype/reality-engine-codex` candidate serves the same portfolio at `/` and `/prototype`. The branch starts from the Beaucoup drafting sheet at `863504e`.
 
-## Current section order
+| Section | Visitor action | Evidence |
+| --- | --- | --- |
+| Cover | Cycle reality, orbit the shared structural model, select a floor or open the drawing index. | Front elevation, annotated site massing and a vertex lattice come from the same list of structural members. |
+| F1 · Selected work | Open a project, inspect its native proof plate or compare the two cases. | Win the Handoff reconstructs an eight-step overhead sequence and two release constraints. Truemate is a local working build with an audited test record. |
+| F2 · Operating method | Follow or select a step, then open the field sequence. | Five steps connect constraint capture, ownership, sequencing, handoff and revision. |
+| F3 · Lab & practice | Inspect an experiment and its proof boundary. | Miami Bridge Story uses simulated inputs. MindChain is a legacy prototype. Magic City Bridge / Miami Yield is a concept. |
+| F4 · Contact | Contact Brandon through the cleared LinkedIn profile. | Role fit covers field operations, facilities coordination and systems implementation. |
 
-1. `HeroSection` — Handoff Atlas cover, field/systems positioning, PLAN/FIELD control, dominant voxel tower, and one tower-linked drawing index.
-2. `SelectedWorkSection` — irregular project-marker plane, one hard-shadow inspector, and a selectable evidence fold-out.
-3. `ApproachSection` — an offset route showing how the operating method changes between PLAN and FIELD.
-4. `LabSection` — an asymmetric catalog of honestly classified prototypes and concepts.
-5. `AboutSection` — open editorial context, role fit, and public-proof boundaries.
-6. `ContactSection` — an ownership-minded invitation attached to one opaque title block.
+## Implementation
 
-## Section IDs
+- `components/prototype/reality-provider.tsx` owns reality, transition, scroll restoration, site clock and backdrop. Public mode names are PLAN, FIELD and SYSTEM. The CSS state is `plan`, `field` or `systems`.
+- `components/prototype/voxel-model.ts` supplies geometry for the hero drawing and the SYSTEM social preview. Fonts ship with the app.
+- `components/prototype/beaucoup-voxel-prototype.tsx` composes the sheet. Field and local-build evidence originates in `lib/site-content.ts` and the project launch strategy.
+- `components/prototype/drafting-board.tsx` handles page-coordinate grid snapping and reset. Desktop controls use the panel grips. Phone layouts stack the panels.
+- `components/prototype/project-sheet.tsx` provides the case drawer and swipe-down phone sheet. Dismissing either workbench window reveals a procedural drawing with a restore control.
+- `components/prototype/dithered-voxel-footer.tsx` combines the continuous construction elevation, FIELD delivery and sign-off study, and SYSTEM structural frame.
 
-- `HERO`
-- `WORK`
-- `APPROACH`
-- `LAB`
-- `ABOUT`
-- `CONTACT`
+## Publication boundaries
 
-## Content source
-
-All public copy, classifications, evidence states, links, and PLAN/FIELD detail data live in `lib/site-content.ts`.
-
-## Truth boundary
-
-- `Win the Handoff` is presented as a professional field-method Draft v1, not a completed project case with invented metrics.
-- `Truemate` is a local working build in active development; simulated Amoy records are not presented as deployment proof.
-- The field evidence plate is a reconstructed dependency sequence; client, vendor, location, dates, contacts, live status, and outcomes remain private or unclaimed.
-- The technical evidence plate uses current source counts: six contracts, five suites, and 47 named test functions.
-- Unpublished cases stay out of the visual sheet until their source and publication permission are solid.
-- Employer timeline, direct email, résumé, availability, and location remain withheld from the review candidate.
-## GitHub and hosting alignment — 2026-10-03
-
-This map describes this checkout's unpublished candidate. The public site and GitHub `main` remain at `62b32b478db7cfa8883a69214206dee3449ac794`, with Operations / Systems / Experiments / Contact. The two local candidates differ; the primary Gauntlet checkout and separate blueprint review worktree must not be conflated. Source publication and deployment still require review. GitHub repository metadata now links to https://www.bartlettbuilds.pro and identifies the local review state. The live portfolio is pinned on MiamiBran's profile.
+The field sequence is a reconstruction from private records. The public proof omits client identity, project location, dates and outcomes. The Truemate test result refers to the July 2026 source audit. Mock integrations, simulated displays and local builds retain their classifications. Direct email, résumé, personal location, employer timeline and availability remain withheld pending clearance.

@@ -6,43 +6,27 @@ React, and TypeScript.
 
 **Verified live site:** https://www.bartlettbuilds.pro/
 
-## Which version is live?
+## Reality Engine review branch
 
-As checked on 2026-10-03, GitHub `main` and Vercel production both point to
-`62b32b478db7cfa8883a69214206dee3449ac794`. The public site still has the
-Operations, Systems, Experiments, and Contact structure.
+`prototype/reality-engine-codex` starts at the Beaucoup drafting-sheet commit `863504e`.
+The portfolio at `/` and its review alias at `/prototype` share the same
+three-reality sheet. The work, method, lab and contact sections keep their
+positions and selections as the reader cycles PLAN, FIELD and SYSTEM.
+[The portfolio map](docs/live-portfolio-map.md) identifies the implementation
+and evidence sources.
 
-Two local review candidates are newer than the live site:
-
-- The primary `Gauntlet` checkout contains the six-section Handoff Atlas
-  candidate with a global PLAN/FIELD presentation.
-- The separate review worktree contains the five-section blueprint candidate,
-  project-local Plan/Field details, four interactive tower layers, and nested
-  inspections. Its review record is `docs/approved-blueprint-review.md`.
-
-Both candidates are uncommitted. Their files differ and must not be treated as
-interchangeable or silently merged. Neither candidate is a public deployment.
-The separate review candidate remains approval-bound before commit, merge,
-push, or deployment.
-
-## Run locally
+## Run this checkout
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Verification:
-
-```sh
 pnpm lint
-pnpm exec tsc --noEmit --pretty false
+pnpm exec tsc --noEmit
 pnpm exec next build --webpack
+pnpm exec next start -H 127.0.0.1 -p 3002
 ```
 
-The separate blueprint review worktree also contains
-`scripts/verify-blueprint.cjs` for its production-preview interaction checks.
-That script is not part of the current GitHub `main` version.
+Open [the local portfolio](http://127.0.0.1:3002/prototype). Vercel Git
+deployments are disabled for this prototype branch in `vercel.json`.
 
 ## Evidence boundaries
 
@@ -51,6 +35,3 @@ evidence where identified. Truemate is a local working build. Do not claim
 fabricated deployments, outcomes, users, clients, or metrics. Employer details,
 private field records, email, resume, and availability remain outside the
 unpublished candidates unless separately cleared.
-
-This README update is a local review change. Publishing it to `main` can trigger
-the existing Vercel integration; no hosting changes were made during alignment.

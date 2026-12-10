@@ -1,31 +1,26 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { contactSectionContent, heroSectionContent, portfolioActions, type ViewMode } from "@/lib/site-content"
+import { portfolioActions } from "@/lib/site-content"
+
+import { useReality } from "./reality-provider"
+import { ConstructionElevation } from "./construction-elevation"
+import "./reality-assets.css"
 
 type FooterTarget = "work" | "approach" | "lab" | "about" | "contact"
 type InspectionStatus = "PASSED" | "PARTIAL" | "PENDING" | "FAILED"
 
 const INSPECTION_STATUSES: InspectionStatus[] = ["PASSED", "PARTIAL", "PENDING", "FAILED"]
 
-function getHighlighterRgba(status: InspectionStatus, isDark: boolean) {
-  if (status === "PASSED") {
-    return isDark ? "rgba(116, 255, 168, 0.25)" : "rgba(228, 245, 54, 0.54)"
-  }
-  if (status === "PARTIAL") {
-    return isDark ? "rgba(255, 217, 61, 0.26)" : "rgba(255, 204, 51, 0.52)"
-  }
-  if (status === "PENDING") {
-    return isDark ? "rgba(0, 217, 255, 0.24)" : "rgba(72, 204, 232, 0.42)"
-  }
-  return isDark ? "rgba(255, 77, 141, 0.28)" : "rgba(242, 76, 114, 0.40)"
+const highlightInk: Record<InspectionStatus, string> = {
+  PASSED: "rgba(228, 245, 54, 0.64)",
+  PARTIAL: "rgba(255, 204, 51, 0.56)",
+  PENDING: "rgba(72, 204, 232, 0.48)",
+  FAILED: "rgba(242, 76, 114, 0.48)",
 }
 
-function getInspectorPenColor(status: InspectionStatus, isDark: boolean) {
-  if (status === "FAILED") {
-    return isDark ? "#ff8cb5" : "#8f1936"
-  }
-  return isDark ? "#e6f0ff" : "#152544"
+function penInk(status: InspectionStatus) {
+  return status === "FAILED" ? "#8f1936" : "#152544"
 }
 
 function formatInspectionDate(date: Date) {
@@ -44,8 +39,7 @@ function drawChiselHighlighter(
   height: number,
   progress: number,
   slantRad: number,
-  fillStyle: string,
-  isDark: boolean
+  fillStyle: string
 ) {
   const w = width * easeOutCubic(progress)
   if (w <= 2) return
@@ -54,7 +48,7 @@ function drawChiselHighlighter(
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(slantRad)
-  ctx.globalCompositeOperation = isDark ? "screen" : "multiply"
+  ctx.globalCompositeOperation = "multiply"
   ctx.fillStyle = fillStyle
 
   ctx.beginPath()
@@ -79,11 +73,7 @@ function drawChiselHighlighter(
 }
 
 interface DitheredVoxelFooterProps {
-  isDark: boolean
-  mode: ViewMode
   movedCount: number
-  onToggleMode: () => void
-  onToggleTheme: () => void
   onResetGrid: () => void
   onNavigate: (target: FooterTarget) => void
   onHoverTag?: (tag: string) => void
@@ -206,21 +196,19 @@ function drawMaterialBundle(ctx: CanvasRenderingContext2D, x: number, y: number,
 }
 
 export function DitheredVoxelFooter({
-  isDark,
-  mode,
   movedCount,
-  onToggleMode,
-  onToggleTheme,
   onResetGrid,
   onNavigate,
   onHoverTag,
 }: DitheredVoxelFooterProps) {
+  const {reality, cycleReality}=useReality()
+  const field=reality==="field"
   const footerRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [seated, setSeated] = useState(false)
   const [inspectionStatus, setInspectionStatus] = useState<InspectionStatus>("PASSED")
   const [signoffKey, setSignoffKey] = useState(0)
-  const [inspectionDate, setInspectionDate] = useState("")
+  const dateRef = useRef<HTMLTimeElement>(null)
 
   const pointerRef = useRef({ nx: 0.5, ny: 0.65, active: false })
   const scrollTargetRef = useRef(0)
@@ -232,14 +220,15 @@ export function DitheredVoxelFooter({
   const inspectionStatusRef = useRef<InspectionStatus>("PASSED")
 
   useEffect(() => {
-    setInspectionDate(formatInspectionDate(new Date()))
-  }, [])
+    if (dateRef.current) dateRef.current.textContent = formatInspectionDate(new Date())
+  }, [field, signoffKey])
 
   useEffect(() => {
     inspectionStatusRef.current = inspectionStatus
   }, [inspectionStatus])
 
   const triggerReplay = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     replayStateRef.current = { active: true, progress: 0 }
     smoothProgressRef.current = 0
     pulseRef.current = 0
@@ -255,8 +244,6 @@ export function DitheredVoxelFooter({
     if (reducedMotion) {
       scrollTargetRef.current = 1
       smoothProgressRef.current = 1
-      seatedStateRef.current = true
-      setSeated(true)
       return
     }
 
@@ -266,8 +253,8 @@ export function DitheredVoxelFooter({
       const rect = el.getBoundingClientRect()
       const vh = window.innerHeight || 900
       /* 0 when footer top enters bottom of viewport, 1 when footer settles comfortably in view */
-      const start = vh * 0.96
-      const end = Math.min(vh * 0.28, vh - rect.height * 0.72)
+      const start = vh
+      const end = vh - Math.min(rect.height, vh * 0.9)
       const raw = (start - rect.top) / Math.max(120, start - end)
       scrollTargetRef.current = clamp(raw, 0, 1)
     }
@@ -283,7 +270,7 @@ export function DitheredVoxelFooter({
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    if (!canvas || !field) return
     const ctx = canvas.getContext("2d")
     if (!ctx) return
 
@@ -292,21 +279,46 @@ export function DitheredVoxelFooter({
     /* Crisp Bayer-dithered logical canvas (high mechanical detail + unmistakable pixel stipple) */
     const W = 640
     const H = 300
-    canvas.width = W
-    canvas.height = H
+    const surface=document.createElement("canvas")
+    surface.width=W
+    surface.height=H
+    const pixels=surface.getContext("2d")
+    if (!pixels) return
+    const adjustSize=()=>{
+      const limit=window.innerWidth<768 ? 1.5 : 2
+      const scale=Math.min(1, canvas.clientWidth*limit/W, canvas.clientHeight*limit/H)
+      canvas.width=Math.max(1,Math.floor(W*scale))
+      canvas.height=Math.max(1,Math.floor(H*scale))
+    }
+    adjustSize()
+    const resize=new ResizeObserver(adjustSize)
+    resize.observe(canvas)
 
     /* Offscreen grayscale scene canvas */
     const sceneCanvas = document.createElement("canvas")
     sceneCanvas.width = W
     sceneCanvas.height = H
     const sctx = sceneCanvas.getContext("2d", { willReadFrequently: true })
-    if (!sctx) return
+    if (!sctx) { resize.disconnect(); return }
 
-    let rafId = 0
+    const outImg = pixels.createImageData(W, H)
+    // Blend the outer ink columns of the delivery into the full-bleed horizon.
+    const edgeAlpha = Float32Array.from({ length: W }, (_, x) => {
+      const t = Math.min(1, x / 56, (W - 1 - x) / 56)
+      return t * t * (3 - 2 * t)
+    })
+    let rafId=0
+    let visible=false
     let lastTime = performance.now()
 
     const render = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000)
+      rafId=0
+      if (!visible) return
+      if (now-lastTime<1000/24) {
+        rafId=requestAnimationFrame(render)
+        return
+      }
+      const dt = Math.min(0.15, (now - lastTime) / 1000)
       lastTime = now
       const tSec = now * 0.001
 
@@ -350,12 +362,9 @@ export function DitheredVoxelFooter({
             Luminance convention: 255 = pure paper sky, 0 = deepest ink
       ===================================================================== */
       const groundY = 258
-      const skyGrad = sctx.createLinearGradient(0, 0, 0, H)
-      skyGrad.addColorStop(0, "#ffffff")
-      skyGrad.addColorStop(0.58, "#f5f5f5")
-      skyGrad.addColorStop(0.84, "#e2e2e2")
-      skyGrad.addColorStop(1, "#cccccc")
-      sctx.fillStyle = skyGrad
+      // The full-width elevation supplies the paper and ground plane.
+      // White resolves to transparent pixels in the Bayer pass below.
+      sctx.fillStyle = "#ffffff"
       sctx.fillRect(0, 0, W, H)
 
       /* Constant subtle ambient sky stipple clouds drifting right -> left */
@@ -910,13 +919,12 @@ export function DitheredVoxelFooter({
          7. APPLY REAL-TIME 4x4 BAYER ORDERED DITHERING + THEME PALETTE
       ===================================================================== */
       const src = sctx.getImageData(0, 0, W, H).data
-      const outImg = ctx.createImageData(W, H)
       const out = outImg.data
 
-      const bgColor = isDark ? [15, 22, 36] : [238, 234, 226]
-      const inkColor = isDark ? [226, 234, 248] : [24, 28, 35]
-      const cyanColor = isDark ? [0, 217, 255] : [0, 153, 179]
-      const accentColor = isDark ? [255, 77, 141] : [194, 75, 117]
+      const bgColor = [255, 255, 255]
+      const inkColor = [32, 49, 46]
+      const cyanColor = [110, 130, 67]
+      const accentColor = [166, 52, 37]
 
       const lightX = pointerRef.current.active ? pointerRef.current.nx * W : W * 0.45
       const lightY = pointerRef.current.active ? pointerRef.current.ny * H : H * 0.55
@@ -933,7 +941,7 @@ export function DitheredVoxelFooter({
           const threshold = bayerRow[px & 3]
 
           /* Subtle cursor halo brightening/emphasis */
-          const distLight = Math.hypot(px - lightX, py - lightY)
+          const distLight = pointerRef.current.active ? Math.sqrt((px-lightX)**2+(py-lightY)**2) : 0
           const halo = pointerRef.current.active ? Math.max(0, 1 - distLight / 140) * 18 : 0
 
           /* Completion alignment ring when bundle locks onto target stack */
@@ -946,8 +954,9 @@ export function DitheredVoxelFooter({
           }
 
           /* Tiny blinking crane apex aviation beacon */
-          const isBeacon = beaconOn && Math.hypot(px - craneX, py - (apexY - 2)) < 2.6
+          const isBeacon = beaconOn && Math.abs(py-apexY+2) < 3 && (px-craneX)**2+(py-apexY+2)**2 < 6.76
 
+          let alpha=255
           if (isBeacon) {
             out[idx] = accentColor[0]
             out[idx + 1] = accentColor[1]
@@ -964,33 +973,34 @@ export function DitheredVoxelFooter({
               out[idx + 1] = inkColor[1]
               out[idx + 2] = inkColor[2]
             } else {
+              alpha=0
               out[idx] = bgColor[0]
               out[idx + 1] = bgColor[1]
               out[idx + 2] = bgColor[2]
             }
           }
-          out[idx + 3] = 255
+          out[idx + 3] = alpha * edgeAlpha[px]
         }
       }
 
-      ctx.putImageData(outImg, 0, 0)
+      pixels.putImageData(outImg, 0, 0)
 
       /* Inspector chisel-tip highlighter sweep + leader callout over the inspected staging bay */
       const hl = highlightProgressRef.current
       if (hl > 0.01) {
-        const hlColor = getHighlighterRgba(inspectionStatusRef.current, isDark)
+        const hlColor = highlightInk[inspectionStatusRef.current]
         const pass1 = clamp(hl / 0.7, 0, 1)
         const pass2 = clamp((hl - 0.35) / 0.55, 0, 1)
         const leaderT = clamp((hl - 0.55) / 0.45, 0, 1)
 
         /* Pass 1: Broad chisel sweep across the newly staged material bundle & bay */
-        drawChiselHighlighter(ctx, targetSlotX - 10, targetBaseY - 24, 78, 25, pass1, -0.032, hlColor, isDark)
+        drawChiselHighlighter(pixels, targetSlotX - 10, targetBaseY - 24, 78, 25, pass1, -0.032, hlColor)
         /* Pass 2: Quick lower pass along base dunnage & adjacent spotter datum */
-        drawChiselHighlighter(ctx, targetSlotX - 6, targetBaseY - 2, 102, 18, pass2, 0.018, hlColor, isDark)
+        drawChiselHighlighter(pixels, targetSlotX - 6, targetBaseY - 2, 102, 18, pass2, 0.018, hlColor)
 
         /* Hand-drawn pen leader pointing from highlighted area toward the inspector sign-off */
         if (leaderT > 0.02) {
-          const penInk = getInspectorPenColor(inspectionStatusRef.current, isDark)
+          const ink = penInk(inspectionStatusRef.current)
           const startX = targetSlotX + 64
           const startY = targetBaseY - 26
           const ctrlX = startX + 34
@@ -1001,215 +1011,75 @@ export function DitheredVoxelFooter({
           const curX = (1 - t) * (1 - t) * startX + 2 * (1 - t) * t * ctrlX + t * t * endX
           const curY = (1 - t) * (1 - t) * startY + 2 * (1 - t) * t * ctrlY + t * t * endY
 
-          ctx.save()
-          ctx.strokeStyle = penInk
-          ctx.globalAlpha = isDark ? 0.72 : 0.78
-          ctx.lineWidth = 1.25
-          ctx.lineCap = "round"
-          ctx.beginPath()
-          ctx.moveTo(startX, startY)
-          ctx.quadraticCurveTo(startX + (ctrlX - startX) * t, startY + (ctrlY - startY) * t, curX, curY)
-          ctx.stroke()
+          pixels.save()
+          pixels.strokeStyle = ink
+          pixels.globalAlpha = 0.78
+          pixels.lineWidth = 1.25
+          pixels.lineCap = "round"
+          pixels.beginPath()
+          pixels.moveTo(startX, startY)
+          pixels.quadraticCurveTo(startX + (ctrlX - startX) * t, startY + (ctrlY - startY) * t, curX, curY)
+          pixels.stroke()
 
           /* Tiny ink dot anchoring the leader onto the highlighted bay */
-          ctx.fillStyle = penInk
-          ctx.beginPath()
-          ctx.arc(startX, startY, 2.1, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.restore()
+          pixels.fillStyle = ink
+          pixels.beginPath()
+          pixels.arc(startX, startY, 2.1, 0, Math.PI * 2)
+          pixels.fill()
+          pixels.restore()
         }
       }
 
-      rafId = requestAnimationFrame(render)
+      ctx.imageSmoothingEnabled=false
+      ctx.clearRect(0,0,canvas.width,canvas.height)
+      ctx.drawImage(surface,0,0,canvas.width,canvas.height)
+      if(!reducedMotion) rafId=requestAnimationFrame(render)
     }
 
-    rafId = requestAnimationFrame(render)
-    return () => cancelAnimationFrame(rafId)
-  }, [isDark])
+    const observer=new IntersectionObserver(entries=>{
+      visible=entries[0].isIntersecting
+      if (visible && !rafId) {
+        lastTime=performance.now()-100
+        rafId=requestAnimationFrame(render)
+      } else if (!visible && rafId) {
+        cancelAnimationFrame(rafId)
+        rafId=0
+      }
+    })
+    observer.observe(canvas)
+    return ()=>{
+      cancelAnimationFrame(rafId)
+      observer.disconnect()
+      resize.disconnect()
+    }
+  }, [field, inspectionStatus])
 
   return (
-    <footer
-      ref={footerRef}
-      onPointerMove={(e) => {
-        const rect = e.currentTarget.getBoundingClientRect()
-        pointerRef.current = {
-          nx: clamp((e.clientX - rect.left) / rect.width, 0, 1),
-          ny: clamp((e.clientY - rect.top) / rect.height, 0, 1),
-          active: true,
-        }
-      }}
-      onPointerLeave={() => {
-        pointerRef.current.active = false
-        onHoverTag?.("")
-      }}
-      className="relative mt-16 overflow-hidden border-t border-border"
-    >
-      {/* Full-bleed Bayer-dithered construction site canvas (scroll-scrubbed + subtle ambient idle) */}
-      <canvas
-        ref={canvasRef}
-        onClick={triggerReplay}
-        onMouseEnter={() => onHoverTag?.(seated ? "CLICK TO REPLAY" : "SCROLL TO STAGE LOAD")}
-        onMouseLeave={() => onHoverTag?.("")}
-        className="absolute inset-x-0 bottom-0 h-[360px] w-full cursor-pointer object-cover object-bottom sm:h-[410px]"
-        style={{ imageRendering: "pixelated" }}
-        aria-label="Scroll-scrubbed Bayer-dithered construction site showing a telehandler delivering a banded material bundle from left to right into its staging slot while a background tower crane slews in the opposite direction"
-      />
-
-      {/* Soft top scrim so airy navigation floats cleanly above the crane skyline */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-64"
-        style={{
-          background: isDark
-            ? "linear-gradient(to bottom, oklch(0.25 0.035 260) 0%, oklch(0.25 0.035 260 / 0.88) 58%, transparent 100%)"
-            : "linear-gradient(to bottom, oklch(0.935 0.008 85) 0%, oklch(0.935 0.008 85 / 0.9) 58%, transparent 100%)",
-        }}
-      />
-
-      {/* Seamless airy footer content floating above the live dithered jobsite */}
-      <div className="pointer-events-none relative z-10 mx-auto flex min-h-[580px] max-w-7xl flex-col justify-between px-6 pb-6 pt-12 sm:min-h-[640px] md:px-10 md:pt-14">
-        {/* Upper Airy Nav Row — Zero Boxes */}
-        <div className="pointer-events-auto grid gap-10 md:grid-cols-[1.2fr_1.5fr]">
-          <div className="max-w-sm">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="inline-block h-2.5 w-2.5"
-                style={{ backgroundColor: isDark ? "#FF4D8D" : "#C24B75" }}
-                aria-hidden="true"
-              />
-              <span className="proto-serif text-3xl tracking-[-0.02em] text-foreground">
-                Bartlett Builds
-              </span>
-            </div>
-            <p className="mt-3 text-[14px] leading-relaxed text-foreground/68">
-              Field-tested systems for commercial construction, clean handoffs, and product operations.
-            </p>
-            <div className="mt-5 flex items-center gap-2.5 font-mono text-[9.5px] tracking-[0.12em] text-foreground/60">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: seated ? (isDark ? "#00D9FF" : "#0099B3") : isDark ? "#FF4D8D" : "#C24B75" }}
-              />
-              <span>
-                {seated
-                  ? `INSPECTION ${inspectionStatus} — BAY 04 HIGHLIGHTED & SIGNED`
-                  : "STAGING LOAD (L→R) · CRANE COUNTER-SLEW"}
-              </span>
-            </div>
-          </div>
-
-          {/* 3 Minimal, Airy Link Columns */}
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 text-[13px]">
-            <div>
-              <p className="font-mono text-[9.5px] font-bold tracking-[0.14em] text-foreground/45">SHEETS</p>
-              <ul className="mt-3.5 space-y-2.5 text-foreground/78">
-                <li>
-                  <button type="button" onClick={() => onNavigate("work")} className="hover:text-foreground hover:underline">
-                    Selected Work
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => onNavigate("approach")} className="hover:text-foreground hover:underline">
-                    Operating Approach
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => onNavigate("lab")} className="hover:text-foreground hover:underline">
-                    Lab &amp; About
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => onNavigate("contact")} className="hover:text-foreground hover:underline">
-                    Contact
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <p className="font-mono text-[9.5px] font-bold tracking-[0.14em] text-foreground/45">DRAFTING SHEET</p>
-              <ul className="mt-3.5 space-y-2.5 text-foreground/78">
-                <li>
-                  <button type="button" onClick={onToggleMode} className="hover:text-foreground hover:underline">
-                    Layer: {mode === "plan" ? "Plan → Field" : "Field → Plan"}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={onToggleTheme} className="hover:text-foreground hover:underline">
-                    Surface: {isDark ? "Blueprint → Paper" : "Paper → Blueprint"}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={triggerReplay} className="hover:text-foreground hover:underline">
-                    Replay Delivery Sequence ↺
-                  </button>
-                </li>
-                {movedCount > 0 ? (
-                  <li>
-                    <button type="button" onClick={onResetGrid} className="hover:text-foreground hover:underline">
-                      Reset Grid ({movedCount})
-                    </button>
-                  </li>
-                ) : null}
-              </ul>
-            </div>
-
-            <div>
-              <p className="font-mono text-[9.5px] font-bold tracking-[0.14em] text-foreground/45">ELSEWHERE</p>
-              <ul className="mt-3.5 space-y-2.5 text-foreground/78">
-                <li>
-                  <a
-                    href={portfolioActions.linkedin.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-foreground hover:underline"
-                  >
-                    LinkedIn ↗
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={portfolioActions.substack.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-foreground hover:underline"
-                  >
-                    Substack Notes ↗
-                  </a>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                    className="hover:text-foreground hover:underline"
-                  >
-                    Back to Cover ↑
-                  </button>
-                </li>
-              </ul>
-            </div>
-          </div>
+    <footer ref={footerRef} className="reality-footer" data-footer-render={reality}>
+      <div className="footer-head">
+        <div className="footer-name">
+          <span className="footer-eyebrow">BB / DRAWING SET</span>
+          <p>Bartlett Builds<span aria-hidden="true">.</span></p>
         </div>
-
-        {/* Open Center Horizon Space + Direct-on-Sheet Inspector Sign-Off beside Highlighted Bay */}
-        <div className="relative flex min-h-[290px] items-start justify-end pt-6 sm:min-h-[340px] sm:pt-10">
-          {seated ? (
-            <div
-              key={signoffKey}
-              className="inspector-signoff-enter pointer-events-auto mr-1 max-w-[310px] select-none sm:mr-6 md:mr-14"
-              style={{ color: getInspectorPenColor(inspectionStatus, isDark) }}
-              onMouseEnter={() => onHoverTag?.("MARK INSPECTION")}
-              onMouseLeave={() => onHoverTag?.("")}
-            >
-              {/* Inspection Name written in pen directly on the drawing margin */}
-              <div className="flex items-baseline justify-between gap-4 border-b border-current/25 pb-1">
-                <span className="inspector-hand text-[20px] font-bold leading-none tracking-[0.02em]">
-                  Final Handoff / Site Insp.
-                </span>
-                <span className="font-mono text-[8.5px] tracking-[0.12em] opacity-65">BAY 04</span>
-              </div>
-
-              {/* Animated Handwritten Pen-Stroke Signature + Live Date */}
-              <div className="mt-2 flex items-end justify-between gap-4">
+        <nav aria-label="Footer navigation">
+          <button type="button" onClick={()=>onNavigate("work")}>Selected work ↗</button>
+          <button type="button" onClick={()=>onNavigate("lab")}>Lab &amp; about ↗</button>
+          <a href={portfolioActions.linkedin.href} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+          <button type="button" onClick={()=>window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>Back to cover ↑</button>
+          {movedCount>0 && <button type="button" onClick={onResetGrid}>Reset sheet ({movedCount})</button>}
+        </nav>
+      </div>
+      <div className="footer-horizon">
+        <ConstructionElevation systems={reality==="systems"}/>
+        {field && <>
+          <canvas ref={canvasRef} data-horizon="telehandler" className="footer-delivery" aria-label="Dithered telehandler delivering a bundle to the staging bay"
+            onPointerMove={e=>{
+              const r=e.currentTarget.getBoundingClientRect()
+              pointerRef.current={nx:clamp((e.clientX-r.left)/r.width,0,1), ny:clamp((e.clientY-r.top)/r.height,0,1), active:true}
+            }} onPointerLeave={()=>{pointerRef.current.active=false;onHoverTag?.("")}}/>
+          <div className="footer-inspection" key={signoffKey}>
+            <div className="inspection-legend">INSPECTION STUDY · BAY 04</div>
+            <div className="inspection-signature" style={{color:penInk(inspectionStatus)}}>
                 <svg
                   viewBox="0 0 186 42"
                   className="h-10 w-[166px] overflow-visible"
@@ -1245,84 +1115,21 @@ export function DitheredVoxelFooter({
                     style={{ "--pen-len": 45, animationDelay: "1.05s" } as React.CSSProperties}
                   />
                 </svg>
-                <span className="inspector-hand pb-1 text-[21px] font-semibold leading-none tracking-[0.04em] opacity-90">
-                  {inspectionDate || "12/10/26"}
-                </span>
-              </div>
-
-              {/* Clickable Result Row — Active Status Circled in Pen */}
-              <div
-                role="radiogroup"
-                aria-label="Inspection outcome"
-                className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 font-mono text-[9.5px] font-bold tracking-[0.1em]"
-              >
-                {INSPECTION_STATUSES.map((status) => {
-                  const active = inspectionStatus === status
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setInspectionStatus(status)}
-                      className={"relative px-1.5 py-0.5 transition-opacity " + (active ? "opacity-100" : "opacity-48 hover:opacity-85")}
-                    >
-                      <span>{status}</span>
-                      {active ? (
-                        <svg
-                          key={`${status}-${signoffKey}`}
-                          viewBox="0 0 88 30"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -inset-x-1.5 -inset-y-1 h-[calc(100%+8px)] w-[calc(100%+12px)] overflow-visible"
-                        >
-                          <path
-                            d="M 10 6 C 28 1, 68 1, 80 10 C 88 16, 82 27, 52 28 C 22 29, 3 23, 5 13 C 6 8, 16 4, 28 4"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            strokeLinecap="round"
-                            className="inspector-circle-stroke"
-                            style={{ animationDelay: "0.75s" }}
-                          />
-                        </svg>
-                      ) : null}
-                    </button>
-                  )
-                })}
-              </div>
-
-              {inspectionStatus === "FAILED" ? (
-                <p className="inspector-hand mt-2 text-[17px] leading-tight">
-                  Correction notice?{" "}
-                  <a
-                    href={portfolioActions.linkedin.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline underline-offset-2"
-                  >
-                    Flag it on LinkedIn ↗
-                  </a>
-                </p>
-              ) : null}
+              <time ref={dateRef}/>
             </div>
-          ) : null}
-        </div>
-
-        {/* Quiet Bottom Micro-Bar pinned to the lower horizon edge */}
-        <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 border-t border-foreground/15 pt-4 font-mono text-[9px] tracking-[0.14em] text-foreground/60">
-          <span>
-            {contactSectionContent.documentStamp.name} · {heroSectionContent.drawingNotes.drawingNumber}
-          </span>
-          <button
-            type="button"
-            onClick={triggerReplay}
-            className="hover:text-foreground"
-          >
-            {seated ? "CLICK HORIZON TO REPLAY DELIVERY ↺" : "SCROLL TO STAGE MATERIAL →"}
-          </button>
-          <span>{contactSectionContent.documentStamp.year} · REV.04</span>
-        </div>
+            <div role="group" aria-label="Mark inspection outcome" className="inspection-outcomes">
+              {INSPECTION_STATUSES.map(status=><button type="button" key={status} aria-pressed={inspectionStatus===status}
+                onClick={()=>setInspectionStatus(status)}>{status}
+                {inspectionStatus===status && <svg viewBox="0 0 88 30" preserveAspectRatio="none" aria-hidden="true"><path d="M 10 6 C 28 1, 68 1, 80 10 C 88 16, 82 27, 52 28 C 22 29, 3 23, 5 13 C 6 8, 16 4, 28 4" className="inspector-circle-stroke"/></svg>}
+              </button>)}
+            </div>
+          </div>
+        </>}
+      </div>
+      <div className="footer-docket">
+        <span>{field ? (seated?"LOAD SEATED":"STAGING LOAD") : reality==="systems"?"SECTION AX / STRUCTURAL FRAME":"SOUTH ELEVATION / N.T.S."}</span>
+        {field && <button type="button" onClick={triggerReplay}>Replay delivery ↺</button>}
+        <button type="button" onClick={cycleReality}>Next reality →</button>
       </div>
     </footer>
   )

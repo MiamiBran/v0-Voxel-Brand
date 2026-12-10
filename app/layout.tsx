@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
-import { ThemeProvider } from 'next-themes'
 import { portfolioMetadata } from '@/lib/site-content'
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/space-mono/latin-400.css'
@@ -46,12 +45,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="bg-background" suppressHydrationWarning>
+    <html lang="en">
       <body className="font-sans antialiased">
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-          {children}
-        </ThemeProvider>
-        <Analytics />
+        {children}
+        {process.env.VERCEL_ENV === "production" && <Analytics />}
       </body>
     </html>
   )

@@ -1,5 +1,5 @@
-import { PortfolioPageClient } from "@/components/portfolio-page-client"
+import { BeaucoupVoxelPrototype } from "@/components/prototype/beaucoup-voxel-prototype"
 
 export default function PortfolioPage() {
-  return <PortfolioPageClient initialMode="plan" />
+  return <BeaucoupVoxelPrototype />
 }

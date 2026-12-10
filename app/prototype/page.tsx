@@ -1,10 +1,9 @@
 import type { Metadata } from "next"
 import { BeaucoupVoxelPrototype } from "@/components/prototype/beaucoup-voxel-prototype"
-import "./prototype.css"
 
 export const metadata: Metadata = {
-  title: "Drafting Stack Prototype — Brandon Bartlett",
-  description: "Interactive prototype combining five Beaucoup-informed architectural design variations.",
+  title: "Bartlett Builds — Drafting Sheet",
+  description: "Explore Brandon Bartlett’s field methods and working systems in plan, field and system views.",
   robots: { index: false, follow: false },
 }
 

@@ -1,0 +1,149 @@
+"use client"
+
+import {
+  type PointerEvent,
+  type ReactNode,
+  type TouchEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react"
+import "./reality-mobile.css"
+
+type ProjectSheetProps = {
+  open: boolean
+  onClose: () => void
+  title: string
+  eyebrow?: string
+  children: ReactNode
+}
+
+const mobileViewport = "(max-width: 767px)"
+const swipeDistance = 72
+
+export function ProjectSheet({ open, onClose, title, eyebrow, children }: ProjectSheetProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const gripStart = useRef<{ id: number; y: number } | null>(null)
+  const contentStart = useRef<{ x: number; y: number } | null>(null)
+  const startedOutside = useRef(false)
+  const titleId = useId()
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || !open) return
+
+    const opener = document.activeElement
+    const { scrollX, scrollY } = window
+    const root = document.documentElement
+    const previousOverflow = root.style.overflow
+    const previousGutter = root.style.scrollbarGutter
+    root.style.scrollbarGutter = "stable"
+    root.style.overflow = "hidden"
+    dialog.showModal()
+    const content = dialog.querySelector(".project-sheet__content")
+    if (content) content.scrollTop = 0
+
+    return () => {
+      dialog.close()
+      root.style.overflow = previousOverflow
+      root.style.scrollbarGutter = previousGutter
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+      if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+        window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" })
+      }
+      dialog.style.removeProperty("--pull-distance")
+      gripStart.current = null
+      contentStart.current = null
+      startedOutside.current = false
+    }
+  }, [open])
+
+  function startPull(event: PointerEvent<HTMLElement>) {
+    if (!event.isPrimary || event.button !== 0 || !window.matchMedia(mobileViewport).matches) return
+    if ((event.target as Element).closest("button")) return
+    gripStart.current = { id: event.pointerId, y: event.clientY }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function pull(event: PointerEvent<HTMLElement>) {
+    const start = gripStart.current
+    if (!start || start.id !== event.pointerId) return
+    const distance = Math.max(0, event.clientY - start.y)
+    dialogRef.current?.style.setProperty("--pull-distance", `${distance}px`)
+  }
+
+  function endPull(event: PointerEvent<HTMLElement>) {
+    const start = gripStart.current
+    if (!start || start.id !== event.pointerId) return
+    gripStart.current = null
+    dialogRef.current?.style.removeProperty("--pull-distance")
+    if (event.type === "pointerup" && event.clientY - start.y >= swipeDistance) onClose()
+  }
+
+  // At the top of a plate a downward swipe dismisses it. Further down, the
+  // same gesture scrolls the drawing and notes back into view.
+  function startContentSwipe(event: TouchEvent<HTMLDivElement>) {
+    contentStart.current = null
+    if (event.touches.length !== 1 || event.currentTarget.scrollTop > 0) return
+    if (!window.matchMedia(mobileViewport).matches) return
+    const { clientX, clientY } = event.touches[0]
+    contentStart.current = { x: clientX, y: clientY }
+  }
+
+  function finishContentSwipe(event: TouchEvent<HTMLDivElement>) {
+    const start = contentStart.current
+    contentStart.current = null
+    if (!start || event.touches.length || !event.changedTouches.length) return
+    const { clientX, clientY } = event.changedTouches[0]
+    const dy = clientY - start.y
+    if (event.currentTarget.scrollTop <= 0 && dy >= swipeDistance && dy > Math.abs(clientX - start.x) * 1.5) {
+      onClose()
+    }
+  }
+
+  function isBackdrop(event: PointerEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget) return false
+    const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect()
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="project-sheet"
+      aria-labelledby={titleId}
+      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onPointerDown={(event) => { startedOutside.current = isBackdrop(event) }}
+      onPointerUp={(event) => {
+        if (startedOutside.current && isBackdrop(event)) onClose()
+        startedOutside.current = false
+      }}
+    >
+      <header
+        className="project-sheet__head"
+        onPointerDown={startPull}
+        onPointerMove={pull}
+        onPointerUp={endPull}
+        onPointerCancel={endPull}
+        onLostPointerCapture={endPull}
+      >
+        <span className="project-sheet__handle" aria-hidden="true" />
+        <div className="project-sheet__heading">
+          {eyebrow && <p className="project-sheet__eyebrow">{eyebrow}</p>}
+          <h2 id={titleId}>{title}</h2>
+        </div>
+        <button className="project-sheet__close" type="button" aria-label="Close project sheet" onClick={onClose}>
+          <span aria-hidden="true">[×]</span>
+        </button>
+      </header>
+      <div
+        className="project-sheet__content"
+        onTouchStart={startContentSwipe}
+        onTouchEnd={finishContentSwipe}
+        onTouchCancel={() => { contentStart.current = null }}
+      >
+        {open && children}
+      </div>
+    </dialog>
+  )
+}
