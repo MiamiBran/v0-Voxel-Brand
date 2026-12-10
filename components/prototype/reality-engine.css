@@ -356,6 +356,9 @@ html[data-reality-transition='native'] .reality-wipe {
   left: -35px; right: auto; width: 70px;
 }
 html[data-reality-transition='native'] .reality-wipe__edge { left: 0; }
+html[data-reality-transition='native']:not(:has(dialog[open])) .reality-switch {
+  view-transition-name: reality-edition-switch;
+}
 html[data-reality-transition='native']::view-transition { pointer-events: none; }
 html[data-reality-transition='native']::view-transition-group(*) { animation: none; }
 html[data-reality-transition='native']::view-transition-old(root),
@@ -367,7 +370,10 @@ html[data-reality-transition='native']::view-transition-new(root) {
   animation: reality-sheet-reveal 330ms cubic-bezier(.49,.05,.18,1) both;
 }
 html[data-reality-transition='native']::view-transition-group(reality-registration) { z-index: 2; }
+html[data-reality-transition='native']::view-transition-group(reality-edition-switch) { z-index: 3; }
 html[data-reality-transition='native']::view-transition-old(reality-registration) { animation: none; opacity: 0; }
+html[data-reality-transition='native']::view-transition-old(reality-edition-switch) { animation: none; opacity: 1; }
+html[data-reality-transition='native']::view-transition-new(reality-edition-switch) { animation: none; opacity: 0; }
 html[data-reality-transition='native']::view-transition-new(reality-registration) {
   animation: reality-datum-pass 330ms cubic-bezier(.49,.05,.18,1) both;
   mix-blend-mode: normal;
