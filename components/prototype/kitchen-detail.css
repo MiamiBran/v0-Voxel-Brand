@@ -2,8 +2,10 @@
 .cut-line path, .cut-line circle { fill: var(--card); stroke: currentColor; stroke-width: 1.5; }
 .kitchen-art .cut-line text { font-size: 10px; font-weight: 700; }
 .kitchen-art .kitchen-range { font-size: 10px; fill: var(--reality-muted); }
+.portfolio-cover[data-cutaway='true'] .section-opener { visibility: hidden; }
 
 @media (max-width: 767px) {
+  .portfolio-cover[data-cutaway='true'] .section-opener { display: none; }
   .kitchen-section .cutaway-head button,
   .kitchen-section .cutaway-tabs button,
   .kitchen-section .cutaway-body > .inline-action { min-height: 44px; }

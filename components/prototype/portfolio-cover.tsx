@@ -50,7 +50,7 @@ export function PortfolioCover({onNavigate, onInspect}: {
       <h1>Brandon <br/><span className="signature-surname">Bartlett<span>.</span></span></h1>
       <p className="signature-statement">I make the handoff work.</p>
       <p className="signature-note">I coordinate commercial remodels and build software for shared work. On this kitchen job I defined when the flooring crew could take over.</p>
-      <button className="section-opener" onClick={event => section ? closeKitchen() : openKitchen(event.currentTarget)} aria-expanded={section} aria-controls="cover-drawing"><i aria-hidden="true">A</i><span>{section ? "Return to the tower" : "Open the kitchen section"}</span><b aria-hidden="true">↗</b></button>
+      <button className="section-opener" onClick={event => openKitchen(event.currentTarget)} aria-expanded={section} aria-controls="cover-drawing"><i aria-hidden="true">A</i><span>Open the kitchen section</span><b aria-hidden="true">↗</b></button>
     </div>
     <div id="cover-drawing" ref={stage} className="cover-stage">
       <div hidden={section}><TowerIndex onPreview={setPreview} onSelect={select}/></div>

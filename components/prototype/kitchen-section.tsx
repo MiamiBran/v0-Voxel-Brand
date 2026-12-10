@@ -65,7 +65,7 @@ export function KitchenSection({ constraint, onSelect, onReturn, onInspect }: {
   const back = useRef<HTMLButtonElement>(null)
   useEffect(() => { back.current?.focus({preventScroll:true}) }, [])
   return <article className="kitchen-section" aria-label="Kitchen section" onKeyDown={e=>{if(e.key==="Escape"){e.stopPropagation();onReturn()}}}>
-    <header className="cutaway-head sheet-mono"><span>WTH-01 / Section A–A</span><button ref={back} onClick={onReturn}>↶ Tower</button></header>
+    <header className="cutaway-head sheet-mono"><span>WTH-01 / Section A–A</span><button ref={back} onClick={onReturn} aria-label="Return to the tower">↶ Tower</button></header>
     <div className="cutaway-body">
       <p className="sheet-mono">Reconstructed field notes</p>
       <h2>Kitchen section</h2>
