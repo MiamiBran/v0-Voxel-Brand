@@ -28,6 +28,7 @@ type ProjectSheetProps = {
 
 const mobileViewport = "(max-width: 767px)"
 const swipeDistance = 72
+const evidenceInset = 8
 
 export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, children, onOpenIndex, onCycleReality, reality, focusTarget }: ProjectSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -107,7 +108,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     if (target && content?.contains(target)) {
       target.focus({ preventScroll: true })
       const entry = target.closest(".field-source__entry") ?? target
-      content.scrollTop += entry.getBoundingClientRect().top - content.getBoundingClientRect().top - 8
+      content.scrollTop += entry.getBoundingClientRect().top - content.getBoundingClientRect().top - evidenceInset
     }
   }, [open, focusTarget])
 
@@ -118,12 +119,21 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
     const isLandscape = () => window.innerWidth > window.innerHeight
     let landscape = isLandscape()
     let readingLine: HTMLElement | null = null
+    let alignedToEntry = false
 
     const rememberReadingLine = () => {
       if (landscape !== isLandscape()) return
       readingLine = null
+      alignedToEntry = false
       if (content.scrollTop <= 0) return
       const viewport = content.getBoundingClientRect()
+      const heading = focusTarget ? document.getElementById(focusTarget) : null
+      const entry = heading?.closest<HTMLElement>(".field-source__entry")
+      if (entry && Math.abs(entry.getBoundingClientRect().top - viewport.top - evidenceInset) <= 4) {
+        readingLine = entry
+        alignedToEntry = true
+        return
+      }
       const center = (viewport.top + viewport.bottom) / 2
       let nearest = Infinity
       for (const item of content.querySelectorAll<HTMLElement>("h3, h4, li, summary, figcaption, dt, tr, p")) {
@@ -144,7 +154,9 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
       // A shorter drawer can cut off the line even when its scroll offset survives.
       const line = readingLine.getBoundingClientRect()
       const viewport = content.getBoundingClientRect()
-      content.scrollTop += (line.top + line.bottom - viewport.top - viewport.bottom) / 2
+      content.scrollTop += alignedToEntry
+        ? line.top - viewport.top - evidenceInset
+        : (line.top + line.bottom - viewport.top - viewport.bottom) / 2
     }
 
     rememberReadingLine()
@@ -154,7 +166,7 @@ export function ProjectSheet({ open, caseRecord, onClose, title, eyebrow, childr
       content.removeEventListener("scroll", rememberReadingLine)
       window.removeEventListener("resize", restoreReadingLine)
     }
-  }, [open, caseRecord])
+  }, [open, caseRecord, focusTarget])
 
   function saveReadingPosition() {
     const content = dialogRef.current?.querySelector(".project-sheet__content")
