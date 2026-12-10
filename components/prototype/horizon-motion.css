@@ -264,6 +264,13 @@
   }
 }
 
+@media (max-width: 767px) and (max-height: 375px) {
+  .reality-footer .erection-dim text {
+    font-size: 16px;
+    transform: translateY(-4px);
+  }
+}
+
 @media (max-width: 767px) and (max-height: 480px) and (orientation: landscape) {
   .reality-footer[data-footer-render="field"] {
     --field-inspection-width: clamp(237px, 44%, 300px);
