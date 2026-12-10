@@ -276,6 +276,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
   const timer = useRef(0)
   const footerRegistration = useRef(0)
   const native = useRef<NativeTransition | null>(null)
+  const wipeScrollY = useRef<number | null>(null)
   const switchButton = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
@@ -310,15 +311,23 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
       button.focus({ preventScroll: true })
       button.click()
     }
+    function followScroll() {
+      const registeredY = wipeScrollY.current
+      // The outgoing browser snapshot stays at its original drawing position.
+      // Finish the wipe when the reader moves away from that position.
+      if (registeredY !== null && Math.abs(window.scrollY - registeredY) > 1) native.current?.skipTransition()
+    }
     window.addEventListener("pointerdown", down)
     window.addEventListener("pointermove", move, { passive: true })
     window.addEventListener("pointerup", end)
     window.addEventListener("pointercancel", end)
+    window.addEventListener("scroll", followScroll, { passive: true })
     return () => {
       window.removeEventListener("pointerdown", down)
       window.removeEventListener("pointermove", move)
       window.removeEventListener("pointerup", end)
       window.removeEventListener("pointercancel", end)
+      window.removeEventListener("scroll", followScroll)
     }
   }, [])
 
@@ -370,6 +379,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
         }
         current.style.setProperty("--reality-extent", (address + document.documentElement.clientHeight) + "px")
         window.scrollTo({ left: x, top: address, behavior: "instant" })
+        if (native.current) wipeScrollY.current = window.scrollY
         // Without the native wipe, WebKit can lay out the incoming face after
         // this measurement. Keep the end of the sheet visible once it settles.
         if (atBottom && reduced && anchor && documentTop !== undefined) {
@@ -386,6 +396,7 @@ export function RealityProvider({ children, onOpenIndex }: { children: ReactNode
       }
       function finish() {
         native.current = null
+        wipeScrollY.current = null
         delete document.documentElement.dataset.realityTransition
         if (!sheet.current) return
         setOutgoingInk(null)
