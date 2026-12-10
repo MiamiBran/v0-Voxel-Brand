@@ -140,6 +140,8 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
   const code = String(step + 1).padStart(2, "0")
   const recordMark = ({ plan: "P", field: "F", systems: "S" })[reality] + " / " + code
   const [title, description] = record[reality]
+  const stepLabels = reality === "field" ? fieldLabels : reality === "systems" ? systemLabels
+    : approachContent.steps.map(item => item.name.toLowerCase())
   return <section id="approach" data-section="APPROACH" className="sheet-section operating-section">
     <RealityDivider number={2}/>
     <h2 className="chapter-title">How I run the work.</h2>
@@ -147,7 +149,7 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
       <div ref={deck} className="operating-desk">
         <ol className="operating-steps" aria-label="Operating method">
           {approachContent.steps.map((item,i)=><li key={item.num} data-state={i===step?"current":i<step?"filed":"next"}>
-            <button aria-pressed={i===step} aria-controls="method-record" onClick={event=>chooseStep(i, event.detail > 0)}><span>{item.num}</span><strong>{reality==="field"?fieldLabels[i]:reality==="systems"?systemLabels[i]:item.name.toLowerCase()}</strong><i aria-hidden="true">{i<step?"✓":"↗"}</i></button>
+            <button aria-pressed={i===step} aria-controls="method-record" onClick={event=>chooseStep(i, event.detail > 0)}><span>{item.num}</span><strong>{stepLabels[i]}</strong><i aria-hidden="true">{i<step?"✓":"↗"}</i></button>
           </li>)}
         </ol>
         <div className="method-file">
@@ -158,9 +160,9 @@ export function OperatingSequence({ onInspect, evidenceStep }: { onInspect: (ste
               <h3>{title}</h3><p>{description}</p>
               <button ref={inspectAction} className="proof-link" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus({ preventScroll: true }); onInspect(step) }}>{record.link} <span aria-hidden="true">↗</span></button>
               <div className="record-register" role="group" aria-label="Select method record">
-                {records.map((entry, index) => <button type="button" key={entry.label}
-                  aria-label={`Step ${index + 1}: ${entry.label}`} aria-pressed={index === step}
-                  onClick={() => selectStep(index)}><i data-ink={index <= step} /></button>)}
+                {stepLabels.map((label, index) => <button type="button" key={label}
+                  aria-label={`Step ${index + 1}: ${label}`} aria-pressed={index === step} aria-controls="method-record"
+                  onClick={event => chooseStep(index, event.detail > 0)}><i data-ink={index <= step} /></button>)}
               </div>
             </div>
           </DraftingPanel>

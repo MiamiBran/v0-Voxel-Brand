@@ -524,6 +524,9 @@
 .operating-section .record-register button { flex: 1; min-width: 0; min-height: 44px; display: grid; align-items: center; cursor: pointer; }
 .operating-section .record-register button[aria-pressed=true] i { height: 5px; }
 .operating-section .record-register button:focus-visible { outline: 2px solid var(--reality-accent); }
+@media (min-width: 860px) and (min-height: 620px) {
+  .operating-section .record-register:not(:focus-within) { display: none; }
+}
 .operating-section .operating-steps li[data-state="next"]:nth-child(even) { transform: rotate(-.65deg) translateX(-2px); }
 .operating-section .operating-steps li[data-state="next"]:nth-child(odd) { transform: rotate(.55deg) translateX(2px); }
 .proof-workbench .field-reader { opacity: 0; }
