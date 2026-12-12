@@ -1,6 +1,37 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { landingAxis, planEase, slidePlan } from "../app/variations/plan-motion.ts"
+import { landingAxis, planEase, planFootprint, planGrid, slidePlan } from "../app/variations/plan-motion.ts"
+
+test("the same fixed cells light up from hover through release", () => {
+  const grid = planGrid(1440)
+  assert.deepEqual(grid, { inset: 40, pitch: 56.25, columns: 24 })
+  // Measured 4 × 3 footprint on Beaucoup's work link, then a drag toward
+  // the right edge. Highlighting follows the target while the panel lags.
+  const panel = { width: 224.98, height: 168.73, x: 1221.23, y: 405.62 }
+  const home = { panel, x: panel.x, y: panel.y }
+  const initial = { left: 19, top: 5, cols: 4, rows: 3 }
+  assert.deepEqual(planFootprint(grid, home), initial)
+  const preview = (x, y) => ({
+    panel,
+    x: landingAxis(home.x, 1212, x, 1440, 152.5, 1277.5),
+    y: landingAxis(home.y, 397, y, 1440, 124.38, 815),
+  })
+  assert.deepEqual(planFootprint(grid, preview(1215, 393)), initial)
+  const target = preview(1310, 267)
+  const moved = { left: 20, top: 3, cols: 4, rows: 3 }
+  assert.deepEqual(planFootprint(grid, target), moved)
+  slidePlan(panel, target.x, target.y, 0)
+  for (const ms of [16, 100, 200]) {
+    slidePlan(panel, target.x, target.y, ms)
+    assert.deepEqual(planFootprint(grid, target), moved)
+  }
+})
+
+test("narrow sheets fit twelve columns between the phone gutters", () => {
+  const { columns, pitch, inset } = planGrid(390)
+  assert.equal(columns, 12)
+  assert.equal(pitch * columns + inset * 2, 390)
+})
 
 test("the grip selects the cell, including for equal-length drags", () => {
   // Pointer coordinates and settled deltas observed at 1440 × 900 on Beaucoup.

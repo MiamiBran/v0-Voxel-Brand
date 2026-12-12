@@ -43,7 +43,7 @@ Open [the sandbox](http://localhost:3010/variations). The preview flag keeps
 the webpack cache in memory, scopes file tracing to this checkout and hides
 the development badge. Select Plan, Field or Systems to compare the same gesture.
 
-- [Plan · Drafting sheet](http://localhost:3010/variations#a) bends the grid around each panel on the warm gray paper from `main`. Rose lines mark compression.
+- [Plan · Drafting sheet](http://localhost:3010/variations#a) lights the rounded cells beneath a moving panel on warm gray paper.
 - [Field · Voxel topography](http://localhost:3010/variations#b) raises and lights individual columns.
 - [Systems · CAD instrument](http://localhost:3010/variations#c) draws the grid toward the active corners and tracks coordinates.
 
@@ -58,14 +58,19 @@ Hover shifts a panel 5 px right and 5 px up. Press brings it forward and
 undoes that offset. The panel follows freely at its original size and angle.
 Each new destination starts a 200 ms `cubic-bezier(.23, 1, .32, 1)` transition
 from the current visible position. The panel covers about 78% of a single
-step in 50 ms and 97% in 100 ms. The paper responds to that same motion.
+step in 50 ms and 97% in 100 ms.
 
 On release the pointer's start and end cells determine displacement. At
 1440 px wide the reference used 24 columns with a 56.25 px pitch. In two
 tests, moving 24 px left and 24 px down from different points on one panel
-landed one cell left and one cell down respectively. Plan keeps this coarse
-placement grid separate from its fine spring mesh. A rose tint previews the
-last whole-cell position that fits between the header and footer.
+landed one cell left and one cell down respectively.
+
+Plan uses those same cells for drawing and placement. The outlines stay fixed.
+Hover lights up a panel's footprint in rose at 10% opacity. Crossing a cell
+boundary moves the highlight to the new destination immediately, ahead of
+the easing panel. It stays there through the drop until another panel takes
+over or Reset clears it. The desktop layout uses 24 columns. Below 650 px,
+Plan uses 12 columns to keep the smaller screen legible.
 
 Touch and pen retain direct dragging. Field and Systems keep free placement.
 Run `node --experimental-strip-types --test tests/plan-motion.test.mjs` with

@@ -1,5 +1,6 @@
 import type { Frame, Panel, Variant } from "./field"
-import { createGrid } from "./grid"
+import { createCadGrid } from "./grid"
+import { createPlanGrid } from "./plan-grid"
 import { landingAxis, slidePlan, type Slide } from "./plan-motion"
 import { createVoxelField } from "./voxel-field"
 
@@ -31,7 +32,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   const footer = root.querySelector("footer")!
   const readout = root.querySelector<HTMLElement>(".vb-datum")
   const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-  const surface = variant === "b" ? createVoxelField(canvas) : createGrid(canvas, variant)
+  const surface = { a: createPlanGrid, b: createVoxelField, c: createCadGrid }[variant](canvas)
   const events = new AbortController()
   const options = { signal: events.signal }
   const panels: Plate[] = Array.from(root.querySelectorAll<HTMLButtonElement>(".vb-panel"), (el, i) => {
@@ -42,7 +43,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   const cursor = { x: 0, y: 0, strength: 0 }
   const frame: Frame = {
     width: 0, height: 0, time: 0, dpr: 1, dt: 1 / 60,
-    reduced: media.matches, cursor, panels, selected: 0, bottom: 0,
+    reduced: media.matches, cursor, panels, selected: 0, top: 0, bottom: 0,
   }
   let front = panels[0]
   let drag: Drag | undefined
@@ -79,10 +80,12 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
 
   function measure() {
     if (drag?.snap) release()
+    frame.landing = undefined
     frame.width = root.clientWidth
     frame.height = root.clientHeight
     frame.dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (frame.width * frame.height)))
     top = header.offsetHeight
+    frame.top = top
     bottom = frame.height - footer.offsetHeight
     frame.bottom = bottom
     for (const p of panels) {
@@ -98,8 +101,12 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
       p.slide = undefined
       p.vx = p.vy = 0
     }
-    canvas.width = Math.round(frame.width * frame.dpr)
-    canvas.height = Math.round(frame.height * frame.dpr)
+    // Assigning even the same dimensions clears the canvas. The initial
+    // ResizeObserver notification can follow an already painted frame.
+    const width = Math.round(frame.width * frame.dpr)
+    const height = Math.round(frame.height * frame.dpr)
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
     request()
   }
 
@@ -110,7 +117,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     frame.dt = dt
     frame.time = ms * .001
     frame.reduced = media.matches
-    const strength = hovered && !frame.reduced ? 1 : 0
+    const strength = variant !== "a" && hovered && !frame.reduced ? 1 : 0
     cursor.strength += (strength - cursor.strength) * (1 - Math.exp(-dt * 22))
     let moving = Math.abs(cursor.strength - strength) > .002
     if (!moving || frame.reduced) cursor.strength = strength
@@ -131,7 +138,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
         p.x += (x - p.x) * follow
         p.y += (y - p.y) * follow
       }
-      // Drive the wake with the visible plate's velocity throughout the slide.
+      // Field and Systems still use velocity and lift to drive their surfaces.
       const filter = 1 - Math.exp(-dt * 17)
       p.vx += (clamp((p.x - beforeX) / dt, -2200, 2200) - p.vx) * filter
       p.vy += (clamp((p.y - beforeY) / dt, -2200, 2200) - p.vy) * filter
@@ -166,6 +173,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   function landing(d: Drag, x: number, y: number) {
     const { mx, my } = margins(d.panel)
     return {
+      panel: d.panel,
       x: landingAxis(d.originX, d.pressX, x, frame.width, mx, frame.width - mx),
       y: landingAxis(d.originY, d.pressY, y, frame.width, top + my, bottom - my),
     }
@@ -173,6 +181,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
 
   function updatePointer(e: PointerEvent) {
     if (!e.isPrimary) return
+    if (variant === "a" && !drag) return
     cursor.x = e.clientX
     cursor.y = e.clientY
     hovered = cursor.y > top && cursor.y < bottom
@@ -186,6 +195,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
         frame.landing = landing(drag, cursor.x, cursor.y)
       } else {
         move(drag.panel, x, y)
+        if (variant === "a") markFootprint(drag.panel)
       }
     }
     request()
@@ -199,7 +209,10 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
         const end = e?.type === "pointerup" ? landing(drag, e.clientX, e.clientY)
           : { x: drag.originX, y: drag.originY }
         move(panel, end.x, end.y)
-        frame.landing = undefined
+      }
+      if (variant === "a") {
+        if (e?.type === "pointerup" && drag.snap) markFootprint(panel)
+        else frame.landing = undefined
       }
       drag = undefined
       panel.el.removeAttribute("data-dragging")
@@ -209,11 +222,16 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     request()
   }
 
+  function markFootprint(panel: Plate) {
+    frame.landing = { panel, x: panel.targetX, y: panel.targetY }
+  }
+
   for (const p of panels) {
     if (variant === "a") {
       p.el.addEventListener("pointerenter", e => {
         if (drag || e.pointerType !== "mouse") return
         over = p
+        markFootprint(p)
         request()
       }, options)
       p.el.addEventListener("pointerleave", () => {
@@ -253,6 +271,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
         case "Home": move(p, p.homeX, p.homeY); break
         default: return
       }
+      if (variant === "a") markFootprint(p)
       e.preventDefault()
     }, options)
   }
@@ -260,6 +279,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   root.querySelector(".vb-reset")!.addEventListener("click", () => {
     release()
     over = undefined
+    frame.landing = undefined
     select(panels[0])
     for (const p of panels) move(p, p.homeX, p.homeY)
   }, options)
@@ -268,7 +288,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   root.addEventListener("pointerleave", () => { hovered = false; request() }, options)
   window.addEventListener("pointerup", release, options)
   window.addEventListener("pointercancel", release, options)
-  window.addEventListener("blur", () => { over = undefined; release() }, options)
+  window.addEventListener("blur", () => { over = undefined; frame.landing = undefined; release() }, options)
   media.addEventListener("change", request, options)
   const observer = new ResizeObserver(measure)
   observer.observe(root)

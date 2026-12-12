@@ -1,12 +1,34 @@
 import type { Panel } from "./field"
 
+// Use the same page coordinates for the drawn cells and the grip. The
+// reference has a 40px gutter and a 56.25px pitch at 1440px wide.
+export function planGrid(width: number) {
+  const compact = width < 650
+  const inset = compact ? 20 : width / 36
+  const columns = compact ? 12 : 24
+  const pitch = Math.max(1, (width - 2 * inset - (compact ? 0 : 10)) / columns)
+  return { inset, pitch, columns }
+}
+
+// Plan's artwork is tilted, but its occupancy stays on the page axes.
+// Center a whole-cell footprint on the destination, independent of easing.
+export function planFootprint(
+  { inset, pitch }: ReturnType<typeof planGrid>,
+  { x, y, panel }: { x: number; y: number; panel: Pick<Panel, "width" | "height"> },
+) {
+  const cols = Math.ceil(panel.width / pitch)
+  const rows = Math.ceil(panel.height / pitch)
+  const left = Math.round((x - inset) / pitch - cols / 2)
+  const top = Math.round((y - inset) / pitch - rows / 2)
+  return { left, top, cols, rows }
+}
+
 // The grip keeps its place inside a coarse cell. Count the pointer's cell
 // crossings, even if a fast release happens before the sheet catches up.
 export function landingAxis(
   origin: number, press: number, release: number, width: number, min: number, max: number,
 ) {
-  const inset = width / 36
-  const pitch = (width - 2 * inset - 10) / 24
+  const { inset, pitch } = planGrid(width)
   const cell = (v: number) => Math.floor((v - inset) / pitch)
   const steps = cell(release) - cell(press)
   const first = Math.ceil((min - origin) / pitch - 1e-6)
@@ -14,7 +36,7 @@ export function landingAxis(
   return origin + Math.max(first, Math.min(steps, last)) * pitch
 }
 
-// Evaluate cubic-bezier(.23, 1, .32, 1) on the same clock as the mesh.
+// Evaluate the measured cubic-bezier(.23, 1, .32, 1) on the frame clock.
 // Inverting the x curve keeps the 200 ms transition independent of frame rate.
 export function planEase(elapsed: number) {
   if (elapsed >= 200) return 1
@@ -35,8 +57,8 @@ export interface Slide {
   toY: number
 }
 
-// Sample the in-flight transition before retargeting it. Both the DOM and
-// the pressure field use p.x/y, including the lag during a fast reversal.
+// Retarget from the visible position even when the highlighted cells
+// have already moved ahead during a fast reversal.
 export function slidePlan(p: Panel & { slide?: Slide }, x: number, y: number, ms: number) {
   const slide = p.slide
   if (slide) {

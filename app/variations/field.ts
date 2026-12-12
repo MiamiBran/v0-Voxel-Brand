@@ -17,7 +17,8 @@ export interface Frame {
   width: number
   height: number
   selected: number
-  landing?: { x: number; y: number }
+  landing?: { panel: Panel; x: number; y: number }
+  top: number
   bottom: number
   dpr: number
   dt: number
