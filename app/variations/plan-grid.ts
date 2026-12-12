@@ -1,5 +1,5 @@
 import type { Field, Frame } from "./field"
-import { flexPlan, origin, pitch, planFootprint, settlePlan } from "./plan-motion"
+import { flexPlan, origin, pitch, planFootprint, settlePlan, warpStrength } from "./plan-motion"
 
 export function createPlanGrid(canvas: HTMLCanvasElement): Field {
   const ctx = canvas.getContext("2d", { alpha: false })!
@@ -49,7 +49,7 @@ export function createPlanGrid(canvas: HTMLCanvasElement): Field {
       }
       if (!cursor.strength) continue
       const dx = rest[i] - cursor.x, dy = rest[i + 1] - cursor.y
-      const touch = cursor.strength * Math.exp(-(dx * dx + dy * dy) / (radius * radius))
+      const touch = warpStrength * cursor.strength * Math.exp(-(dx * dx + dy * dy) / (radius * radius))
       target[i] += .35 * dx * touch
       target[i + 1] += (.35 * dy - radius * .13) * touch
     }

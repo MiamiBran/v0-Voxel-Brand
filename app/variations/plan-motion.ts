@@ -4,6 +4,7 @@ import type { Panel } from "./field"
 // regardless of device pixel ratio or the number of cells visible.
 export const pitch = 20
 export const origin = -1
+export const warpStrength = .75
 
 function gaussian(n: number) {
   return Math.exp(-n * n)
@@ -19,7 +20,7 @@ export function flexPlan(rest: Float32Array, target: Float32Array, p: Panel, pri
   const bevel = Math.min(radius, ry * .46 + pitch)
   const vx = reduced ? 0 : Math.tanh(p.vx / 1300)
   const vy = reduced ? 0 : Math.tanh(p.vy / 1300)
-  const force = (primary ? 1 : .37) + (reduced ? 0 : p.lift * .18)
+  const force = warpStrength * ((primary ? 1 : .37) + (reduced ? 0 : p.lift * .18))
 
   for (let i = 0; i < rest.length; i += 2) {
     const dx = rest[i] - p.x, dy = rest[i + 1] - p.y
@@ -52,7 +53,7 @@ export function settlePlan(nodes: Float32Array, speed: Float32Array, target: Flo
   const elapsed = Math.min(.033, dt)
   for (let i = 0; i < nodes.length; i++) {
     const delta = target[i] - nodes[i]
-    const v = speed[i] + (364 * delta - 21 * speed[i]) * elapsed
+    const v = speed[i] + (364 * delta - 24 * speed[i]) * elapsed
     if (Math.abs(delta) > .025 || Math.abs(v) > .3) {
       nodes[i] += v * elapsed
       speed[i] = v
