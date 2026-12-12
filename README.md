@@ -43,7 +43,7 @@ Open [the sandbox](http://localhost:3010/variations). The preview flag keeps
 the webpack cache in memory, scopes file tracing to this checkout and hides
 the development badge. Select Plan, Field or Systems to compare the same gesture.
 
-- [Plan · Drafting sheet](http://localhost:3010/variations#a) lights the rounded cells beneath a moving panel on warm gray paper.
+- [Plan · Drafting sheet](http://localhost:3010/variations#a) gently bends the warm gray grid as you drag each panel.
 - [Field · Voxel topography](http://localhost:3010/variations#b) raises and lights individual columns.
 - [Systems · CAD instrument](http://localhost:3010/variations#c) draws the grid toward the active corners and tracks coordinates.
 
@@ -60,21 +60,23 @@ Each new destination starts a 200 ms `cubic-bezier(.23, 1, .32, 1)` transition
 from the current visible position. The panel covers about 78% of a single
 step in 50 ms and 97% in 100 ms.
 
-On release the pointer's start and end cells determine displacement. At
-1440 px wide the reference used 24 columns with a 56.25 px pitch. In two
-tests, moving 24 px left and 24 px down from different points on one panel
-landed one cell left and one cell down respectively.
+Plan uses the original Bartlett paper spacing of 20 CSS px at every viewport
+width. The panel's visible edges push nearby grid lines out slightly and
+pull them in the direction of travel. The effect fades over five cells
+and relaxes as the panel settles. Reduced motion keeps the lines straight.
 
-Plan uses those same cells for drawing and placement. The outlines stay fixed.
-Hover lights up a panel's footprint in rose at 10% opacity. Crossing a cell
-boundary moves the highlight to the new destination immediately, ahead of
-the easing panel. It stays there through the drop until another panel takes
-over or Reset clears it. The desktop layout uses 24 columns. Below 650 px,
-Plan uses 12 columns to keep the smaller screen legible.
+Hover lights the panel's footprint in rose. As the pointer crosses a cell
+boundary, the highlight previews the destination ahead of the panel.
+Releasing the mouse moves the panel by the number of cells crossed.
+The grip always uses the resting grid so the moving lines cannot change
+where a panel lands.
+
+The canvas draws a row at a time to keep dense grids responsive. After the
+last panel settles, it stops requesting frames.
 
 Touch and pen retain direct dragging. Field and Systems keep free placement.
 Run `node --experimental-strip-types --test tests/plan-motion.test.mjs` with
-Node 22.14 or later to replay the measured drops and check the easing curve.
+Node 22.14 or later to check the grid, release positions and easing curve.
 
 ## Run locally
 

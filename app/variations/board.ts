@@ -43,7 +43,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   const cursor = { x: 0, y: 0, strength: 0 }
   const frame: Frame = {
     width: 0, height: 0, time: 0, dpr: 1, dt: 1 / 60,
-    reduced: media.matches, cursor, panels, selected: 0, top: 0, bottom: 0,
+    reduced: media.matches, cursor, panels, selected: 0, bottom: 0,
   }
   let front = panels[0]
   let drag: Drag | undefined
@@ -85,7 +85,6 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     frame.height = root.clientHeight
     frame.dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (frame.width * frame.height)))
     top = header.offsetHeight
-    frame.top = top
     bottom = frame.height - footer.offsetHeight
     frame.bottom = bottom
     for (const p of panels) {
@@ -138,7 +137,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
         p.x += (x - p.x) * follow
         p.y += (y - p.y) * follow
       }
-      // Field and Systems still use velocity and lift to drive their surfaces.
+      // Use the visible panel's velocity so the sheet follows the easing.
       const filter = 1 - Math.exp(-dt * 17)
       p.vx += (clamp((p.x - beforeX) / dt, -2200, 2200) - p.vx) * filter
       p.vy += (clamp((p.y - beforeY) / dt, -2200, 2200) - p.vy) * filter
@@ -174,8 +173,8 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     const { mx, my } = margins(d.panel)
     return {
       panel: d.panel,
-      x: landingAxis(d.originX, d.pressX, x, frame.width, mx, frame.width - mx),
-      y: landingAxis(d.originY, d.pressY, y, frame.width, top + my, bottom - my),
+      x: landingAxis(d.originX, d.pressX, x, mx, frame.width - mx),
+      y: landingAxis(d.originY, d.pressY, y, top + my, bottom - my),
     }
   }
 

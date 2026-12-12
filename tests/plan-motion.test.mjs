@@ -1,57 +1,65 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { landingAxis, planEase, planFootprint, planGrid, slidePlan } from "../app/variations/plan-motion.ts"
+import { flexPlan, landingAxis, origin, pitch, planEase, planFootprint, slidePlan } from "../app/variations/plan-motion.ts"
 
-test("the same fixed cells light up from hover through release", () => {
-  const grid = planGrid(1440)
-  assert.deepEqual(grid, { inset: 40, pitch: 56.25, columns: 24 })
-  // Measured 4 × 3 footprint on Beaucoup's work link, then a drag toward
-  // the right edge. Highlighting follows the target while the panel lags.
-  const panel = { width: 224.98, height: 168.73, x: 1221.23, y: 405.62 }
+test("grip crossings follow the 20 px paper on all screen widths", () => {
+  assert.equal(pitch, 20)
+  assert.equal(origin, -1)
+  for (const width of [320, 390, 768, 1440, 1920, 2560]) {
+    const start = width / 2
+    assert.equal(landingAxis(start, 118, 119, 0, width), start + 20)
+    assert.equal(landingAxis(start, 119, 138, 0, width), start)
+    assert.equal(landingAxis(start, 139, 118, 0, width), start - 40)
+  }
+})
+
+test("the highlight follows the landing cells while the visible panel catches up", () => {
+  const panel = { width: 215, height: 118, x: 609, y: 379 }
   const home = { panel, x: panel.x, y: panel.y }
-  const initial = { left: 19, top: 5, cols: 4, rows: 3 }
-  assert.deepEqual(planFootprint(grid, home), initial)
   const preview = (x, y) => ({
     panel,
-    x: landingAxis(home.x, 1212, x, 1440, 152.5, 1277.5),
-    y: landingAxis(home.y, 397, y, 1440, 124.38, 815),
+    x: landingAxis(home.x, 610, x, 113, 1327),
+    y: landingAxis(home.y, 380, y, 130, 770),
   })
-  assert.deepEqual(planFootprint(grid, preview(1215, 393)), initial)
-  const target = preview(1310, 267)
-  const moved = { left: 20, top: 3, cols: 4, rows: 3 }
-  assert.deepEqual(planFootprint(grid, target), moved)
+  assert.deepEqual(planFootprint(home), { left: 25, top: 16, cols: 11, rows: 6 })
+  assert.deepEqual(planFootprint(preview(618, 390)), planFootprint(home))
+  const target = preview(630, 360)
+  const moved = { left: 26, top: 15, cols: 11, rows: 6 }
   slidePlan(panel, target.x, target.y, 0)
   for (const ms of [16, 100, 200]) {
     slidePlan(panel, target.x, target.y, ms)
-    assert.deepEqual(planFootprint(grid, target), moved)
+    assert.deepEqual(planFootprint(target), moved)
   }
 })
 
-test("narrow sheets fit twelve columns between the phone gutters", () => {
-  const { columns, pitch, inset } = planGrid(390)
-  assert.equal(columns, 12)
-  assert.equal(pitch * columns + inset * 2, 390)
+test("pressure follows velocity, fades outside the edge and leaves flat paper at rest", () => {
+  const panel = { width: 200, height: 100, angle: 0, x: 200, y: 100, vx: 800, vy: 0, lift: 1 }
+  const rest = new Float32Array([200, 100, 300, 100, 340, 100, 400, 100])
+  const nodes = rest.slice()
+  flexPlan(nodes, panel)
+  const edge = nodes[2] - 300
+  assert.ok(nodes[0] > 200 && edge > 2 && edge < 7)
+  assert.ok(nodes[4] > 340 && nodes[4] - 340 < edge)
+  assert.equal(nodes[6], 400)
+  nodes.set(rest)
+  flexPlan(nodes, { ...panel, vx: -800 })
+  assert.ok(nodes[0] < 200)
+  nodes.set(rest)
+  flexPlan(nodes, { ...panel, vx: 0, lift: 0 })
+  assert.deepEqual(nodes, rest)
 })
 
-test("the grip selects the cell, including for equal-length drags", () => {
-  // Pointer coordinates and settled deltas observed at 1440 × 900 on Beaucoup.
-  const paths = [
-    [1176, 328, 1152, 352, -56.25, 0],
-    [1156, 370, 1132, 394, 0, 56.25],
-    [1208, 368, 842, 280, -337.5, -56.25],
-    [440, 747, 656, 486, 168.75, -281.25],
-    [926, 368, 611, 655, -281.25, 281.25],
-  ]
-  const delta = (start, end) => landingAxis(450, start, end, 1440, 0, 900) - 450
-  for (const [x, y, toX, toY, dx, dy] of paths) {
-    assert.deepEqual([delta(x, toX), delta(y, toY)], [dx, dy])
-  }
+test("pressure tracks the rotated plate and stays local on a fast flick", () => {
+  const nodes = new Float32Array([200, 380, 380, 200])
+  flexPlan(nodes, { width: 300, height: 60, angle: Math.PI / 2, x: 200, y: 200, vx: 0, vy: 2200, lift: 1 })
+  assert.ok(nodes[1] > 380 && nodes[1] < 387)
+  assert.deepEqual(nodes.slice(2), new Float32Array([380, 200]))
 })
 
 test("bounds stop a drop at the last whole cell that fits", () => {
-  assert.equal(landingAxis(450, 440, -300, 1440, 300, 590), 337.5)
-  assert.equal(landingAxis(450, 440, 1900, 1440, 300, 590), 562.5)
-  assert.equal(landingAxis(450, 440, 1900, 1440, 430, 460), 450)
+  assert.equal(landingAxis(450, 440, -300, 300, 590), 310)
+  assert.equal(landingAxis(450, 440, 1900, 300, 590), 590)
+  assert.equal(landingAxis(450, 440, 1900, 435, 460), 450)
 })
 
 test("the measured step response settles without overshoot", () => {
