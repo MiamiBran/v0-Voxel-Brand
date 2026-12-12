@@ -1,9 +1,5 @@
 /* One viewport, sized independently of the main portfolio shell. */
 .vb {
-  /* Keep the light paper from main even if another route saved dark mode. */
-  --paper: oklch(0.935 0.008 85);
-  --rose: #c83267;
-  --plate: #f5f0e8;
   --orange: #ff781b;
   --mono: var(--site-font-mono);
   --bar: clamp(60px, 6.6dvh, 86px);
@@ -19,6 +15,14 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+/* Use the portfolio's light paper and ink even when the site is in dark mode. */
+.vb[data-variant="a"] {
+  --paper: #ece9e4;
+  --plate: #efede8;
+  --ink: #101214;
+  --label: color-mix(in srgb, var(--rose) 84%, var(--ink));
+  color: var(--ink);
 }
 .vb[data-variant="b"] {
   --paper: #ffedbe;
@@ -67,6 +71,7 @@
 .vb-header a:hover { background: #0001 }
 .vb-header a[aria-current] { background: #080808; color: var(--paper) }
 .vb[data-variant="a"] .vb-header nav { background: var(--paper) }
+.vb[data-variant="a"] .vb-header a[aria-current] { background: var(--ink) }
 .vb:not([data-variant="a"]) :is(.vb-footer,.vb-header) {
   inset-inline: 0;
   padding-inline: var(--gutter);
@@ -167,7 +172,7 @@
 
 .vb[data-variant="a"] .vb-panel {
   background: var(--plate);
-  border: 1px solid #191812;
+  border: 1px solid var(--ink);
   border-radius: 2px;
   box-shadow: 0 2px 1px #201a153b, 4px 9px 11px #23181024, 6px 16px 30px #35261c12;
 }
@@ -202,7 +207,7 @@
 }
 .vb[data-variant="a"] .vb-main:is(:hover,:focus)::after { transform: translateY(-50%) rotate(90deg) scale(1.32) }
 .vb[data-variant="a"] .vb-main .vb-handle { left: 3.6%; top: 2.65% }
-.vb[data-variant="a"] .vb-type { left: 14.5%; top: 3.45%; color: #af2353 }
+.vb[data-variant="a"] .vb-type { left: 14.5%; top: 3.45%; color: var(--label) }
 .vb[data-variant="a"] .vb-main strong { top: 14%; left: 6.1%; font-size: 9cqw; font-weight: 735 }
 .vb[data-variant="a"] .vb-main .vb-status { right: 7%; top: 3.45%; text-transform: none }
 .vb[data-variant="a"] .vb-main > svg { width: 70%; height: 71%; left: 15%; bottom: 3% }
@@ -216,9 +221,9 @@
 }
 .vb[data-variant="a"] .vb-secondary::after { content: ""; position: absolute; left: 37%; inset-block: 14%; border-left: 1px solid }
 .vb[data-variant="a"] .vb-arrow { width: 9%; height: 45%; top: 28%; right: 5% }
-.vb[data-variant="a"] .vb-secondary > svg:first-of-type { color: #0099b3 }
+.vb[data-variant="a"] .vb-secondary > svg:first-of-type { color: var(--cyan) }
 .vb-work { display: flex; align-items: center; min-height: 44px; justify-self: start; gap: .4em }
-.vb-work span { color: #b12353; margin-right: .65em }
+.vb-work span { color: var(--label); margin-right: .65em }
 .vb-work:hover svg { transform: translateY(3px) }
 .vb[data-variant="a"] .vb-main:focus:not(:active) { --plate-spread: 4px }
 .vb[data-variant="a"]::after {
@@ -226,7 +231,7 @@
   position: absolute;
   z-index: 4;
   inset: 0;
-  opacity: .06;
+  opacity: .03;
   pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.9' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
 }

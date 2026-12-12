@@ -19,7 +19,12 @@ function footprint(p: Panel, intensity: number) {
 export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field {
   const ctx = canvas.getContext("2d", { alpha: false })!
   const cad = variant === "c"
-  const paper = getComputedStyle(canvas).getPropertyValue("--paper").trim()
+  // Read the sheet colors once. Plan inks use six-digit hex so each stroke
+  // can carry its own alpha without changing the global drag intensity.
+  const style = getComputedStyle(canvas)
+  const paper = style.getPropertyValue("--paper").trim()
+  const ink = style.getPropertyValue("--ink").trim()
+  const rose = style.getPropertyValue("--rose").trim()
   let nodes = new Float32Array(0)
   let cols = 0
   let rows = 0
@@ -138,7 +143,7 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
     for (let row = 0; row < rows; row++) trace(row * cols * 4, 4, cols)
     for (let col = 0; col < cols; col++) trace(col * 4, cols * 4, rows)
     ctx.lineWidth = cad ? .79 : .86
-    ctx.strokeStyle = cad ? "#829da661" : "#50464738"
+    ctx.strokeStyle = cad ? "#829da661" : "#d7d7d466"
     ctx.stroke()
     if (cad) {
       for (const side of [-1, 1]) {
@@ -154,10 +159,10 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
           ctx.fillRect(x - unit * 3, y - unit * 3, unit * 6, unit * 6)
         }
       }
-    } else illuminate(big.x, big.y, big.width, "#4b394390")
+    } else illuminate(big.x, big.y, big.width, ink + "83")
     if (cursor.strength > .01) {
       ctx.globalAlpha = cursor.strength
-      illuminate(cursor.x, cursor.y, radius * 1.5, cad ? "#adffe4" : "#c83267db")
+      illuminate(cursor.x, cursor.y, radius * 1.5, cad ? "#adffe4" : rose + "db")
       ctx.globalAlpha = 1
     }
     if (cad) {
@@ -182,7 +187,7 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
   function illuminate(x: number, y: number, r: number, color: string) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r)
     g.addColorStop(0, color)
-    g.addColorStop(1, cad ? "#adffe400" : "#ae345800")
+    g.addColorStop(1, cad ? "#adffe400" : rose + "00")
     ctx.strokeStyle = g
     ctx.stroke()
   }
@@ -200,7 +205,7 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
         ctx.lineTo(x, y + 4)
       }
     }
-    ctx.strokeStyle = "#30273479"
+    ctx.strokeStyle = ink + "61"
     ctx.lineWidth = .85
     ctx.stroke()
   }
@@ -220,7 +225,7 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
         }
       }
     }
-    ctx.strokeStyle = "#df316e78"
+    ctx.strokeStyle = rose + "78"
     ctx.lineWidth = 1
     ctx.stroke()
   }
@@ -234,7 +239,7 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
   function paperRail(w: number, h: number) {
     const x = w < 650 ? 7.5 : 15.5
     const size = w < 650 ? 5 : 8
-    ctx.strokeStyle = "#2c2827"
+    ctx.strokeStyle = ink + "99"
     ctx.fillStyle = paper
     ctx.beginPath()
     ctx.moveTo(x, 0)
