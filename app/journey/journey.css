@@ -16,19 +16,6 @@
 .journey :is(button, a):focus-visible { outline: 3px solid #06708a; outline-offset: 3px }
 .journey .vb { isolation: auto }
 .journey .vb-header { position: fixed; z-index: 12; transition: background .3s }
-.journey .vb-header nav a { height: 44px; min-width: 44px }
-.journey .vb-header [hidden] { display: none }
-.journey .vb-header .jr-up {
-  display: flex;
-  align-items: center;
-  justify-self: end;
-  justify-content: center;
-  min-width: 44px;
-  gap: .45em;
-  padding: 0;
-}
-.journey .jr-up svg { height: 1.2em; width: auto }
-.journey[data-chapter="field"] .vb-header { --paper: var(--peach) }
 .journey .vb[data-scrolled] .vb-header::before {
   content: "";
   position: absolute;
@@ -69,20 +56,20 @@
   z-index: 2;
 }
 .journey .vb-panel[data-dragging] > :is(.vb-handle, .plate-link) { cursor: grabbing }
-.journey .vb[data-variant] .vb-main .vb-handle {
+.journey .vb[data-variant="a"] .vb-main .vb-handle {
   left: 6.4%;
   top: 5.6%;
   width: 12%;
   height: 11%;
   transform: translate(-50%, -50%);
 }
-.journey .vb-secondary .vb-handle { left: 0; width: 14%; height: 100% }
+.journey .vb:not([data-variant="b"]) .vb-secondary .vb-handle { left: 0; width: 14%; height: 100% }
 .journey .vb-panel .vb-handle:hover { color: var(--pink) }
 .journey .vb-grip { min-width: 16px }
 .journey .vb-panel:focus-within { --plate-spread: 4px }
 .journey .vb-main:is(:hover, :focus-within) [data-floor] { filter: saturate(1.55) }
 .journey .vb-panel::after { pointer-events: none }
-.journey .vb-main:has(.plate-link:hover)::after { transform: translateY(-50%) rotate(135deg) scale(1.25) }
+.journey .vb[data-variant="a"] .vb-main:has(.plate-link:hover)::after { transform: translateY(-50%) rotate(135deg) scale(1.25) }
 
 /* The leader is part of the movable card. Keep it clear of the grip. */
 .jr-pin {
@@ -128,7 +115,7 @@
 .field-world {
   --site: 1;
   --equipment: 1;
-  --ink: 1;
+  --reveal: 1;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -147,7 +134,7 @@
   pointer-events: none;
   opacity: var(--warmth, 1);
 }
-.field-world::before { content: ""; background: var(--peach) }
+.field-world::before { content: ""; background: var(--page) }
 .field-world > canvas {
   mask-image: linear-gradient(112deg, transparent 10%, #0002 34%, #000 58%),
     linear-gradient(0deg, transparent, #0001 6%, #000 18%);
@@ -157,7 +144,7 @@
 #field[data-arriving] :is(.field-answer, .field-foot) { visibility: hidden }
 #field[data-arriving] .field-art { outline: none }
 .field-art .jr-cutaway { transform-origin: 0 0 }
-.field-art :is(.jr-leaders,.jr-hood,.jr-status), .field-foot { opacity: var(--ink) }
+.field-art :is(.jr-leaders,.jr-hood,.jr-status), .field-foot { opacity: var(--reveal) }
 .kitchen-infill {
   opacity: var(--bridge,1);
   transform: translateY(calc((1 - var(--bridge,1)) * 42px));
@@ -214,8 +201,8 @@
   grid-column: 1;
   position: relative;
   z-index: 1;
-  opacity: var(--ink);
-  transform: translateY(calc((1 - var(--ink)) * 20px));
+  opacity: var(--reveal);
+  transform: translateY(calc((1 - var(--reveal)) * 20px));
 }
 .jr-tag, .field-foot, .jr-tools, .jr-proof figcaption {
   display: flex;
@@ -330,7 +317,7 @@
   min-height: 44px;
 }
 .jr-contact svg, .jr-tools button svg, .jr-technical a svg { width: 1.2em; height: 1.2em }
-.jr-contact:hover, .jr-tools button:hover, .jr-technical a:hover { text-decoration: underline; text-underline-offset: 4px }
+.jr-contact:hover, .jr-tools button[aria-label="Close project"]:hover, .jr-technical a:hover { text-decoration: underline; text-underline-offset: 4px }
 
 /* Keep the originating drawing visible beside the sheet. */
 html:has(.jr-sheet[open]) { overflow: hidden }
@@ -501,13 +488,12 @@ html:has(.jr-sheet[open]) { overflow: hidden }
 }
 @media (max-width: 670px) {
   .journey .vb-header { height: 52px }
-  .journey .jr-up span, .jr-next span { display: none }
+  .jr-next span { display: none }
   .journey .vb[data-variant] .vb-footer { grid-template-columns: auto 1fr auto; font-size: clamp(11px,3.1vw,13px) }
   .journey .vb-instruction { font-size: 0 }
   .journey .vb-instruction::after { content:"Drag grips"; font-size: 11px }
   .journey .vb .vb-work svg { display: block }
   .field-foot { font-size: clamp(10px,2.9vw,13px) }
-  .journey .vb-header nav a { padding-inline: clamp(5px,1.75vw,11px) }
   .journey .vb-panel .vb-grip { width: 18px }
   .jr-tools { font-size: clamp(11px, 3vw, 13px); padding-inline: 4vw; gap: .95em }
   .jr-status { padding: .32em .42em }

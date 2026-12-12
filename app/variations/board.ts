@@ -26,7 +26,14 @@ interface Drag {
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 
-export function mountBoard(root: HTMLElement, variant: Variant) {
+// The three editions have different resting layouts. Restore the reader’s
+// moves relative to each layout and keep the same project on top.
+export type BoardMemory = {
+  front?: number
+  offsets: Partial<Record<Variant, { x: number; y: number }[]>>
+}
+
+export function mountBoard(root: HTMLElement, variant: Variant, memory?: BoardMemory) {
   const canvas = root.querySelector("canvas")!
   const header = root.querySelector("header")!
   const footer = root.querySelector("footer")!
@@ -37,15 +44,16 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   const options = { signal: events.signal }
   const panels: Plate[] = Array.from(root.querySelectorAll<HTMLElement>(".vb-panel"), (el, i) => {
     const rest = variant === "a" ? (i === 0 ? -.092 : -.028) : 0
+    const saved = memory?.offsets[variant]?.[i]
     return { el, rest, angle: rest, width: 0, height: 0, vx: 0, vy: 0, lift: 0,
-      x: 0, y: 0, targetX: 0, targetY: 0, homeX: 0, homeY: 0 }
+      x: 0, y: 0, targetX: saved?.x ?? 0, targetY: saved?.y ?? 0, homeX: 0, homeY: 0 }
   })
   const cursor = { x: 0, y: 0, strength: 0 }
   const frame: Frame = {
     width: 0, height: 0, time: 0, dpr: 1, dt: 1 / 60,
     reduced: media.matches, cursor, panels, selected: 0, bottom: 0,
   }
-  let front = panels[0]
+  let front = panels[memory?.front ?? 0]
   let drag: Drag | undefined
   let over: Plate | undefined
   let hovered = false
@@ -282,6 +290,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     over = undefined
     frame.landing = undefined
     select(panels[0])
+    if (memory) memory.offsets = {}
     for (const p of panels) move(p, p.homeX, p.homeY)
   }, options)
   root.addEventListener("pointermove", updatePointer, options)
@@ -314,7 +323,16 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   window.addEventListener("scroll", align, { ...options, passive: true })
   select(front)
   measure()
+  // Paint before the view-transition snapshot so its canvas matches the text.
+  if (memory) {
+    cancelAnimationFrame(raf)
+    tick(performance.now())
+  }
   return () => {
+    if (memory) {
+      memory.front = frame.selected
+      memory.offsets[variant] = panels.map(p => ({ x: p.targetX - p.homeX, y: p.targetY - p.homeY }))
+    }
     events.abort()
     observer.disconnect()
     visibility.disconnect()

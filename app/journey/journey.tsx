@@ -1,12 +1,53 @@
 "use client"
 
-import { ArrowDown, ArrowUp, ArrowUpRight, Hand, Undo2, X } from "lucide-react"
+import { ArrowDown, ArrowUpRight, Hand, Menu, Undo2, X } from "lucide-react"
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
-import { mountBoard } from "../variations/board"
+import { mountBoard, type BoardMemory } from "../variations/board"
 import { BrandMark } from "../variations/drawings"
 import { contactURL, Plates, Signature } from "../variations/sandbox"
 import { CaseStudy, Kitchen, TruematePreview } from "./study"
 import { mountPassage } from "./passage"
+import { RealitySwitch, useReality } from "./reality"
+import { Experience, Perspective, Product, Closing } from "./portfolio"
+
+const variants = { plan: "a", field: "b", systems: "c" } as const
+const sections = [
+  ["plan", "Cover"], ["field", "Win the Handoff"], ["experience", "Experience"],
+  ["systems", "Truemate"], ["contact", "Contact"],
+]
+
+function Index() {
+  const index = useRef<HTMLDetailsElement>(null)
+  useLayoutEffect(() => {
+    const el = index.current!
+    function dismiss(e: Event) {
+      if (!el.contains(e.target as Node)) el.open = false
+    }
+    document.addEventListener("pointerdown", dismiss)
+    document.addEventListener("focusin", dismiss)
+    return () => {
+      document.removeEventListener("pointerdown", dismiss)
+      document.removeEventListener("focusin", dismiss)
+    }
+  }, [])
+  return (
+    <details className="jr-index" ref={index} onKeyDown={e => {
+      if (e.key === "Escape") {
+        e.currentTarget.open = false
+        e.currentTarget.querySelector("summary")?.focus({ preventScroll: true })
+      }
+    }}>
+      <summary aria-label="Page index"><span>Index</span><Menu aria-hidden="true" /></summary>
+      <div role="navigation" aria-label="Sections">
+        {sections.map(([id, name], i) => (
+          <a href={"#" + id} key={id} onClick={() => { index.current!.open = false }}>
+            <small>0{i}</small>{name}<ArrowDown aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    </details>
+  )
+}
 
 function Contact() {
   return (
@@ -23,12 +64,14 @@ function currentProject(): Project | null {
   return hash === "win-the-handoff" || hash === "truemate" ? hash : null
 }
 
-function Sheet({ project, close, children }: { project: Project; close: () => void; children: ReactNode }) {
+function Sheet({ project, close, control, children }: {
+  project: Project; close: () => void; control: ReactNode; children: ReactNode
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const el = dialog.current!
     el.showModal()
-    el.querySelector("button")?.focus({ preventScroll: true })
+    el.querySelector<HTMLButtonElement>(".jr-close")?.focus({ preventScroll: true })
     return () => el.close()
   }, [])
   return (
@@ -37,9 +80,9 @@ function Sheet({ project, close, children }: { project: Project; close: () => vo
       onClick={event => { if (event.target === event.currentTarget) close() }}>
       <div className="jr-paper">
         <div className="jr-tools">
-          <span>{project === "win-the-handoff" ? "01 ／ Field method" : "02 ／ Systems"}</span>
           <Contact />
-          <button onClick={close} aria-label="Close project">Close <X aria-hidden="true" /></button>
+          {control}
+          <button className="jr-close" onClick={close} aria-label="Close project"><span>Close</span> <X aria-hidden="true" /></button>
         </div>
         {children}
       </div>
@@ -47,24 +90,39 @@ function Sheet({ project, close, children }: { project: Project; close: () => vo
   )
 }
 
+const access = {
+  plan: "The hood crew needs floor space for a ladder. Their final check comes before the flooring crew moves in.",
+  field: "Two crews need the same kitchen. If flooring starts now, the hood crew loses ladder access for its final check.",
+  systems: "Eight overhead steps control one release. The last open item is the hood check. Until it passes, flooring waits.",
+}
+
 export function Journey() {
   const root = useRef<HTMLElement>(null)
   const opener = useRef<{ link: HTMLAnchorElement; progress: number } | null>(null)
-  const [field, setField] = useState(false)
+  const placement = useRef<BoardMemory>({ offsets: {} })
   const [project, setProject] = useState<Project | null>(null)
   const [released, setReleased] = useState(false)
+  const [approved, setApproved] = useState(false)
+  const { reality, cycleReality } = useReality()
+  const variant = variants[reality]
+  const control = <RealitySwitch reality={reality} cycleReality={cycleReality} />
 
   useLayoutEffect(() => {
     const el = root.current!
-    const unmount = mountBoard(el.querySelector<HTMLElement>("#plan")!, "a")
-    const stop = mountPassage(el, setField)
+    const unmount = mountBoard(el.querySelector<HTMLElement>("#plan")!, variant, placement.current)
+    const stop = mountPassage(el, variant)
+    return () => {
+      unmount()
+      stop()
+    }
+  }, [variant])
+
+  useLayoutEffect(() => {
     const sync = () => setProject(currentProject())
     sync()
     window.addEventListener("popstate", sync)
     window.addEventListener("hashchange", sync)
     return () => {
-      unmount()
-      stop()
       window.removeEventListener("popstate", sync)
       window.removeEventListener("hashchange", sync)
     }
@@ -72,12 +130,12 @@ export function Journey() {
 
   useLayoutEffect(() => {
     if (project || !opener.current) return
-    // History traversal restores the old pixel offset after popstate. Reapply
-    // the reading position against the new cover height after a screen turn.
+    // A screen turn can change the cover height while a project is open.
     const { link, progress } = opener.current
     const frame = requestAnimationFrame(() => {
       const height = root.current!.querySelector<HTMLElement>("#plan")!.offsetHeight
-      window.scrollTo({ top: height * progress, behavior: "instant" })
+      const position = progress <= 1 ? height * progress : window.scrollY
+      window.scrollTo({ top: position, behavior: "instant" })
       link.focus({ preventScroll: true })
       opener.current = null
     })
@@ -105,26 +163,28 @@ export function Journey() {
     }
   }
 
+  function vote() { setApproved(value => !value) }
   return (
-    <main className="journey" ref={root} data-chapter={field ? "field" : "plan"}>
-      <section id="plan" className="vb" data-variant="a" aria-label="Plan">
+    <main className="journey" ref={root} data-reality={reality}>
+      <section id="plan" className="vb" data-variant={variant} aria-label="Cover">
         <canvas aria-hidden="true" />
         <header className="vb-header">
-          <div className="vb-brand"><BrandMark variant="a" /><span>Bartlett Builds</span></div>
-          <nav aria-label="Chapters">
-            <a href="#plan" aria-current={!field ? "location" : undefined}>Plan</a>
-            <a href="#field" aria-current={field ? "location" : undefined}>Field</a>
-            <a href="#truemate" aria-haspopup="dialog" onClick={open}>Systems</a>
-          </nav>
-          <button className="vb-reset" aria-label="Reset panel positions" hidden={field}>
-            <Undo2 aria-hidden="true" /> <span>Reset</span>
-          </button>
-          {field && <a className="jr-up" href="#plan" aria-label="Return to Plan"><ArrowUp /><span>Top</span></a>}
+          <a className="vb-brand" href="#plan" aria-label="Bartlett Builds, return to cover">
+            <BrandMark variant={variant} /><span>Bartlett Builds</span>
+          </a>
+          {control}
+          <div className="jr-options">
+            <button className="vb-reset" aria-label="Reset panel positions">
+              <Undo2 aria-hidden="true" /> <span>Reset</span>
+            </button>
+            <Index />
+          </div>
         </header>
-        <Signature variant="a" />
-        <Plates variant="a" onOpen={open} released={released} />
+        <Signature variant={variant} role="Commercial Superintendent" />
+        <Plates variant={variant} onOpen={open} released={released} />
+        {variant === "c" && <div className="vb-datum" aria-hidden="true" />}
         <footer className="vb-footer">
-          <a className="vb-work" href="#field"><span>F1</span> Follow the floor <ArrowDown aria-hidden="true" /></a>
+          <a className="vb-work" href="#field"><span>01</span> Selected work <ArrowDown aria-hidden="true" /></a>
           <span className="vb-instruction"><Hand aria-hidden="true" /><span>Drag the grips</span></span>
           <span id="vb-instructions" className="sr-only">
             Drag the grip or use arrow keys to move. Hold Shift for larger steps. Home resets the panel.
@@ -137,7 +197,7 @@ export function Journey() {
           <canvas aria-hidden="true" />
           <div className="field-story">
             <div className="field-question">
-              <p className="jr-tag"><span>F1</span> Win the Handoff</p>
+              <p className="jr-tag"><span>01</span> Win the Handoff</p>
               <h2 id="field-title">{released
                 ? <>The floor crew<br />can <em>start.</em></>
                 : <>Can the floor<br />crew <em>start?</em></>}</h2>
@@ -149,29 +209,29 @@ export function Journey() {
             <div className="field-answer">
               <p>{released
                 ? "The hood check is complete. The ladder is out, and the flooring crew has the kitchen to itself."
-                : "On a commercial remodel, two crews needed the same kitchen. Starting the floor would cut off access to the hood."}</p>
+                : <Perspective reality={reality} lines={access} />}</p>
               <a className="jr-action" href="#win-the-handoff" onClick={open} aria-haspopup="dialog">
                 {released ? "Review the sequence" : "Inspect the handoff"} <ArrowUpRight aria-hidden="true" />
               </a>
             </div>
           </div>
           <footer className="field-foot">
-            <span>F1 <span>／</span> Reconstruction</span>
-            <a className="jr-next" href="#truemate" aria-haspopup="dialog" onClick={open}>
-              <span>From field to </span>Systems <ArrowUpRight aria-hidden="true" />
-            </a>
-            <Contact />
+            <span>01 <span>／</span> Reconstruction</span>
+            <a className="jr-next" href="#experience">Experience <ArrowDown aria-hidden="true" /></a>
           </footer>
           <div className="jr-trace" aria-hidden="true">
             <span>Kitchen access <b>{released ? "Floor released" : "Hood check pending"}</b></span>
           </div>
         </div>
       </section>
+      <Experience reality={reality} />
+      <Product reality={reality} approved={approved} vote={vote} open={open} />
+      <Closing reality={reality} />
       {project && (
-        <Sheet project={project} close={close}>
+        <Sheet project={project} close={close} control={control}>
           {project === "win-the-handoff"
             ? <CaseStudy released={released} toggle={() => setReleased(value => !value)} />
-            : <TruematePreview released={released} />}
+            : <TruematePreview approved={approved} toggle={vote} />}
         </Sheet>
       )}
     </main>

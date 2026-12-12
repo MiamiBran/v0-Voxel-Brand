@@ -28,7 +28,7 @@ function currentDirection(): Variant {
   return keys.includes(key) ? key : "a"
 }
 
-export function Signature({ variant }: { variant: Variant }) {
+export function Signature({ variant, role }: { variant: Variant; role?: string }) {
   return (
     <section className="vb-signature">
       <h1>
@@ -46,7 +46,10 @@ export function Signature({ variant }: { variant: Variant }) {
           </>
         )}
       </h1>
-      <p>Field Operations &amp; Systems Builder</p>
+      <p>
+        {role ?? "Field Operations & Systems Builder"}
+        {role && <span className="jr-specialties">Operations leadership / Product design</span>}
+      </p>
     </section>
   )
 }
@@ -82,9 +85,10 @@ export function Plates({ variant, onOpen, released }: { variant: Variant; onOpen
       <Plate main onOpen={onOpen} released={released}>
         <span className="vb-type">01  Field method</span>
         <strong>{field.title}</strong>
-        <span className="vb-status">DRAFT v1</span>
+        <span className="vb-status">{onOpen && variant !== "a"
+          ? (released ? "Floor released" : "Hood check pending") : "DRAFT v1"}</span>
         <FloorPlates variant={variant} />
-        {onOpen && <span className="jr-pin" data-ready={released}>
+        {onOpen && variant === "a" && <span className="jr-pin" data-ready={released}>
           Kitchen floor <b>{released ? "Released" : "Hood check pending"}</b>
         </span>}
         {variant === "a" && <span className="vb-grab-area" aria-hidden="true" />}

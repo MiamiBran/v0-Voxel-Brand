@@ -1,6 +1,13 @@
 import { createVoxelField } from "../variations/voxel-field"
-import type { Frame, Panel } from "../variations/field"
+import { createPlanGrid } from "../variations/plan-grid"
+import { createCadGrid } from "../variations/grid"
+import type { Frame, Panel, Variant } from "../variations/field"
 import { camera, ramp } from "./floor-motion"
+
+function symbolProjection(rect: DOMRect) {
+  const scale = rect.width / 425
+  return { a: scale, b: 0, c: 0, d: scale, e: rect.left, f: rect.top + rect.height / 2 + 8.375 * scale }
+}
 
 function pressure(): Panel {
   return { x: 0, y: 0, width: 0, height: 0, vx: 0, vy: 0, lift: 0, angle: 0 }
@@ -8,11 +15,12 @@ function pressure(): Panel {
 
 // The plan and the site have one native scroll height each. Hold the scene in
 // view just during the move. Short screens can continue through it as usual.
-export function mountPassage(root: HTMLElement, onSection: (field: boolean) => void) {
+export function mountPassage(root: HTMLElement, variant: Variant) {
   const plan = root.querySelector<HTMLElement>("#plan")!
   const field = root.querySelector<HTMLElement>("#field")!
   const world = field.querySelector<HTMLElement>(".field-world")!
-  const source = plan.querySelector<SVGGElement>("[data-floor]")!
+  const source = plan.querySelector<SVGGElement>("[data-floor]")
+  const symbol = plan.querySelector<SVGSVGElement>(".vb-main > svg")!
   const anchor = field.querySelector<HTMLElement>(".field-art")!
   const model = anchor.querySelector<HTMLElement>(".jr-cutaway")!
   const trace = field.querySelector<HTMLElement>(".jr-trace")!
@@ -29,7 +37,6 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
   let raf = 0
   let last = 0
   let dirty = true
-  let active = false
   let visible = false
   let offset = 0
 
@@ -40,13 +47,10 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
     const moving = !frame.reduced && p > 0 && p < 1
     const rect = anchor.getBoundingClientRect()
     const localY = rect.top - world.getBoundingClientRect().top
-    const origin = moving ? source.getScreenCTM() : null
+    // The key and the CAD plate use a compact mark instead of the exploded
+    // floor. Lift the model from the center of that same project symbol.
+    const origin = moving ? source?.getScreenCTM() ?? symbolProjection(symbol.getBoundingClientRect()) : null
     const zoom = rect.width / 560
-    const inField = p > .57
-    if (active !== inField) {
-      active = inField
-      onSection(active)
-    }
 
     offset = moving ? 0 : top
     visible = moving || (top < innerHeight && top + frame.height > 0)
@@ -56,7 +60,7 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
     world.style.setProperty("--warmth", String(enter))
     world.style.setProperty("--edge", (localY + rect.height) + "px")
     anchor.inert = moving && p < .82
-    world.style.setProperty("--ink", String(moving ? ramp(.76, .95, p) : 1))
+    world.style.setProperty("--reveal", String(moving ? ramp(.76, .95, p) : 1))
     const site = moving ? ramp(.48, .78, p) : 1
     world.style.setProperty("--site", String(site))
     world.style.setProperty("--bridge", String(moving ? ramp(.17, .4, p) : 1))
@@ -68,7 +72,8 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
     // Fade resting controls out of tab order as well as out of sight.
     plan.toggleAttribute("data-away", !frame.reduced && p >= .26)
     plan.toggleAttribute("data-departing", !frame.reduced && p >= .145)
-    source.style.opacity = origin ? "0" : "1"
+    if (source) source.style.opacity = origin ? "0" : "1"
+    model.style.opacity = String(origin && !source ? ramp(0, .11, p) : 1)
     const ready = field.dataset.released === "true"
     const [floor, lane] = frame.panels
     const end = { x: rect.left + 279.5 * zoom, y: localY + 306.66 * zoom, scale: zoom }
@@ -111,7 +116,8 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
       last = 0
       return
     }
-    surface ??= createVoxelField(canvas, "kitchen")
+    surface ??= variant === "a" ? createPlanGrid(canvas) : variant === "b"
+      ? createVoxelField(canvas, "kitchen") : createCadGrid(canvas)
     frame.dt = last ? Math.min(1 / 30, (ms - last) / 1000) : 1 / 60
     frame.time = ms / 1000
     last = ms
@@ -130,8 +136,10 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
     frame.height = frame.bottom = canvas.clientHeight
     frame.dpr = Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.5 : 2,
       Math.sqrt(4e6 / (frame.width * frame.height)))
-    canvas.width = Math.round(frame.width * frame.dpr)
-    canvas.height = Math.round(frame.height * frame.dpr)
+    const width = Math.round(frame.width * frame.dpr)
+    const height = Math.round(frame.height * frame.dpr)
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
     refresh()
   }
   function aim(e: PointerEvent) {
@@ -145,7 +153,7 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
     pointer = false
     request()
   }
-  // Only the explicit tour link sets a pace. Native scrolling, the chapter
+  // Only the explicit tour link sets a pace. Native scrolling, the index
   // links and reduced motion remain independent of the tour.
   let tour = 0
   function stopTour() {
@@ -189,8 +197,10 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
   field.addEventListener("pointerleave", leave, options)
   field.addEventListener("pointercancel", leave, options)
   measure()
-  register()
+  cancelAnimationFrame(raf)
+  paint(performance.now())
   return () => {
+    surface?.dispose?.()
     stopTour()
     events.abort()
     resize.disconnect()

@@ -1,5 +1,4 @@
 import { ArrowRight, RotateCcw } from "lucide-react"
-import { useState } from "react"
 import { fieldSequence } from "@/components/evidence-plates"
 import { TruemateMark } from "../variations/drawings"
 import { KitchenDrawing } from "./kitchen-drawing"
@@ -24,7 +23,7 @@ export function CaseStudy({ released, toggle }: { released: boolean; toggle: () 
       <div className="jr-note">
         <p className="jr-tag">Win the Handoff <span>Draft v1</span></p>
         <h2 id="jr-title">{released ? <>The floor <br /><em>is clear.</em></> : <>Who needs <br /><em>the floor?</em></>}</h2>
-        <p>I kept the kitchen open for the hood crew’s ladder. Their final check gave flooring one clear signal to start.</p>
+        <p>I put the overhead work in order. In this example the hood crew needs ladder access until the final check.</p>
       </div>
       <figure className="jr-proof">
         <figcaption><span>F1 ／ Commercial kitchen</span><span>Reconstruction</span></figcaption>
@@ -48,7 +47,7 @@ export function CaseStudy({ released, toggle }: { released: boolean; toggle: () 
             <li key={step}><span>0{i + 1}</span>{step.toLowerCase()}</li>
           ))}
         </ol>
-        <p>At step 06, I kept air balancing and concrete polishing in separate weeks. Polishing dust would interfere with the balancing work.</p>
+        <p>Step 06 puts air balancing and concrete polishing in separate weeks. Polishing dust would interfere with the balancing work.</p>
       </details>
     </article>
   )
@@ -56,13 +55,12 @@ export function CaseStudy({ released, toggle }: { released: boolean; toggle: () 
 
 // Mirrors SharedExpenseTest.testLargeExpenseWaitsForMajorityApprovalThenSettles.
 // This is a local illustration. Approval does not submit a transaction.
-export function TruematePreview({ released }: { released: boolean }) {
-  const [approved, setApproved] = useState(false)
+export function TruematePreview({ approved, toggle }: { approved: boolean; toggle: () => void }) {
   return (
     <article className="jr-technical" data-approved={approved}>
       <div className="jr-identity"><TruemateMark variant="c" /> Local build ／ Interactive example</div>
       <h2 id="jr-title">Truemate</h2>
-      <p>{released ? "A hood check released the floor." : "The kitchen waits for a hood check."} In Truemate, I made a shared repair wait for a majority vote.</p>
+      <p>I set the rules for who can approve a shared expense and when the house ledger changes.</p>
       <div className="jr-ledger">
         <div className="jr-entry"><strong>Sink trap repair</strong><span>150 TRUE</span></div>
         <p>Alex paid for the repair. Shared expenses of 100 house credits or more need a majority vote.</p>
@@ -76,7 +74,7 @@ export function TruematePreview({ released }: { released: boolean }) {
           ))}
         </dl>
         <p>{approved ? "Alex gets 150 credits back and pays his own 50-credit share. His balance rises by 100." : "Alex’s vote counts. One more approval splits the cost three ways."}</p>
-        <button onClick={() => setApproved(!approved)}>
+        <button onClick={toggle}>
           {approved ? <>Replay the vote <RotateCcw aria-hidden="true" /></> : <>Approve as Sam <ArrowRight aria-hidden="true" /></>}
         </button>
       </div>

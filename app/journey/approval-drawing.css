@@ -1,0 +1,68 @@
+.jr-approval {
+  --ap-ink: #151d21;
+  --ap-edge: #194b50;
+  --ap-ceramic: #fffaf2;
+  --ap-mid: #d3eeee;
+  --ap-shade: #8dced0;
+  --ap-deep: #296667;
+  --ap-pipe: #f277a1;
+  --ap-glint: #fff6e9;
+  --ap-pending: #a41d50;
+  --ap-vote: #006358;
+  --ap-on-vote: #fffaf2;
+  --ap-state: var(--ap-pending);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--site-font-sans, sans-serif);
+}
+
+.journey[data-reality="field"] .jr-approval {
+  --ap-ink: #291d14;
+  --ap-edge: #61301b;
+  --ap-ceramic: #fff9e6;
+  --ap-mid: #ffe6a7;
+  --ap-shade: #ffa81f;
+  --ap-deep: #7c3813;
+  --ap-pipe: #ff6b16;
+  --ap-pending: #9c3111;
+  --ap-vote: #075949;
+}
+
+.journey[data-reality="systems"] .jr-approval {
+  --ap-ink: #edfdf6;
+  --ap-edge: #8ee6c0;
+  --ap-ceramic: #173730;
+  --ap-mid: #153029;
+  --ap-shade: #275047;
+  --ap-deep: #0a1b18;
+  --ap-pipe: #ffaa55;
+  --ap-glint: #fff5cd;
+  --ap-pending: #ffb866;
+  --ap-vote: #a1ffd3;
+  --ap-on-vote: #061b12;
+}
+
+.jr-approval[data-split="true"] { --ap-state: var(--ap-vote) }
+.jr-approval .ap-guides, .jr-approval .ap-risers { display: none }
+.journey[data-reality="field"] .jr-approval .ap-risers { display: block }
+.journey[data-reality="systems"] .jr-approval .ap-guides { display: block; opacity: .47; stroke-dasharray: 2 5 }
+.jr-approval .ap-label { font-size: 28px; font-weight: 760; letter-spacing: -.045em }
+.jr-approval .ap-name { font-size: 22px; font-weight: 640; letter-spacing: -.025em }
+.jr-approval .ap-caption, .jr-approval .ap-unit, .jr-approval .ap-value {
+  font-family: var(--site-font-mono, monospace);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.jr-approval .ap-caption { font-size: 18px; text-transform: uppercase }
+.jr-approval .ap-unit { font-size: 23px; letter-spacing: -.04em }
+.jr-approval .ap-value { font-size: 34px; letter-spacing: -.045em }
+.jr-approval[data-split="true"] .ap-balance { fill: var(--ap-vote) }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jr-approval[data-split="true"] .ap-balance { animation: ap-post .36s cubic-bezier(.2,.7,.2,1) both }
+  @keyframes ap-post {
+    from { transform: translateY(5px); opacity: .2 }
+    to { transform: translateY(0); opacity: 1 }
+  }
+}

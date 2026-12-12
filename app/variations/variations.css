@@ -81,7 +81,7 @@
 .vb[data-variant="b"] :is(.vb-footer,.vb-header) { font: 680 clamp(15px, 1.44vw, 25px)/1 var(--site-font-sans) }
 .vb[data-variant="b"] .vb-footer { background: var(--paper) }
 .vb[data-variant="b"] .vb-header nav { gap: 5px; border: 0 }
-.vb[data-variant="b"] .vb-header a { border: 2px solid #111 }
+.vb[data-variant="b"] .vb-header nav a { border: 2px solid #111 }
 .vb[data-variant="c"] :is(.vb-header,.vb-footer) {
   background: var(--paper);
   border-color: #ffffff80;
