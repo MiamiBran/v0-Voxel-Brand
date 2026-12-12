@@ -43,7 +43,7 @@ Open [the sandbox](http://localhost:3010/variations). The preview flag keeps
 the webpack cache in memory, scopes file tracing to this checkout and hides
 the development badge. Select Plan, Field or Systems to compare the same gesture.
 
-- [Plan · Drafting sheet](http://localhost:3010/variations#a) curves a continuous grid around both panels on warm drafting paper.
+- [Plan · Drafting sheet](http://localhost:3010/variations#a) uses a fixed grid on warm drafting paper with moving highlights.
 - [Field · Voxel topography](http://localhost:3010/variations#b) raises and lights individual columns.
 - [Systems · CAD instrument](http://localhost:3010/variations#c) draws the grid toward the active corners and tracks coordinates.
 
@@ -61,17 +61,12 @@ from the current visible position. The panel covers about 78% of a single
 step in 50 ms and 97% in 100 ms.
 
 Plan uses the original Bartlett paper spacing of 20 CSS px at every viewport
-width. The sheet rises around the panels and forms a long fold beneath the
-signature. The small crosses move with their intersections. Rose ink traces
-lines under compression. The cursor and panel velocity displace the mesh,
-which springs back to its resting shape. Reduced motion keeps the contour
-and skips the spring and cursor response.
+width. The lines and registration marks stay fixed. The cursor and main
+panel change the color of nearby lines without displacing them.
 
 Hover lights the panel's footprint in rose. As the pointer crosses a cell
 boundary, the highlight previews the destination ahead of the panel.
 Releasing the mouse moves the panel by the number of cells crossed.
-The grip always uses the resting grid so the moving lines cannot change
-where a panel lands.
 
 Touch and pen retain direct dragging. Field and Systems keep free placement.
 Run `node --experimental-strip-types --test tests/plan-motion.test.mjs` with

@@ -35,35 +35,18 @@ test("the highlight follows the landing cells while the visible panel catches up
 const plate = { width: 560, height: 440, angle: -.092, x: 900, y: 400, vx: 0, vy: 0, lift: 0 }
 const paper = new Float32Array([900, 150, 1200, 400, 355, 770, 50, 50])
 
-function shape(panel, reduced = false) {
+test("Plan keeps every intersection fixed at rest, on lift and during a flick", () => {
+  for (const panel of [plate, { ...plate, lift: 1 }, { ...plate, vx: 1800, vy: -600, lift: 1 }]) {
+    const target = paper.slice()
+    flexPlan(paper, target, panel, true, false)
+    flexPlan(paper, target, panel, false, false)
+    assert.deepEqual(target, paper)
+  }
+})
+
+test("the optional spring settles precisely after a delayed frame", () => {
+  const nodes = paper.map(value => value + 30)
   const target = paper.slice()
-  flexPlan(paper, target, panel, true, reduced)
-  return target
-}
-
-test("at 15% warp the sheet bends about half a cell at the edge and one at the fold", () => {
-  const contour = shape(plate)
-  const arch = paper[1] - contour[1]
-  const edge = contour[2] - paper[2]
-  const fold = paper[5] - contour[5]
-  assert.ok(arch > .75 * pitch && arch < 1.125 * pitch)
-  assert.ok(edge > .5 * pitch && edge < .75 * pitch)
-  assert.ok(fold > .75 * pitch && fold < 1.125 * pitch)
-  assert.ok(Math.abs(contour[6] - paper[6]) < .1)
-  assert.ok(Math.abs(contour[7] - paper[7]) < .1)
-})
-
-test("travel pushes the leading edge while reduced motion keeps the resting contour", () => {
-  const right = { ...plate, vx: 800, lift: 1 }
-  const left = { ...right, vx: -800 }
-  assert.ok(shape(right)[2] > shape(plate)[2])
-  assert.ok(shape(right)[2] > shape(left)[2])
-  assert.deepEqual(shape(right, true), shape(plate))
-})
-
-test("the mesh settles precisely after a flick, including a delayed frame", () => {
-  const nodes = shape({ ...plate, vx: 1800, vy: -600, lift: 1 })
-  const target = shape(plate)
   const speed = new Float32Array(nodes.length)
   assert.equal(settlePlan(nodes, speed, target, .5), true)
   assert.notDeepEqual(nodes, target)

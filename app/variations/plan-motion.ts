@@ -4,7 +4,7 @@ import type { Panel } from "./field"
 // regardless of device pixel ratio or the number of cells visible.
 export const pitch = 20
 export const origin = -1
-export const warpStrength = .15
+export const warpStrength = 0
 
 function gaussian(n: number) {
   return Math.exp(-n * n)
@@ -13,6 +13,7 @@ function gaussian(n: number) {
 // The panels hold a contour even at rest. Lift deepens it and the visible
 // panel's velocity compresses the lines on the leading edge.
 export function flexPlan(rest: Float32Array, target: Float32Array, p: Panel, primary: boolean, reduced: boolean) {
+  if (!warpStrength) return
   const c = Math.cos(p.angle), s = Math.sin(p.angle)
   const rx = p.width / 2, ry = p.height / 2
   if (!rx || !ry) return
