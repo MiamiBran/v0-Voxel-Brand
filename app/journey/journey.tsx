@@ -3,14 +3,14 @@
 import { ArrowDown, ArrowUp, ArrowUpRight, Hand, Undo2, X } from "lucide-react"
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { mountBoard } from "../variations/board"
-import { BrandMark, FloorLayer } from "../variations/drawings"
-import { Plates, Signature } from "../variations/sandbox"
+import { BrandMark } from "../variations/drawings"
+import { contactURL, Plates, Signature } from "../variations/sandbox"
 import { CaseStudy, Kitchen, TruematePreview } from "./study"
 import { mountPassage } from "./passage"
 
 function Contact() {
   return (
-    <a className="jr-contact" href="https://www.linkedin.com/in/brandontbartlett/"
+    <a className="jr-contact" href={contactURL}
       target="_blank" rel="noopener noreferrer" aria-label="Contact Brandon on LinkedIn">
       Contact <ArrowUpRight aria-hidden="true" />
     </a>
@@ -122,9 +122,9 @@ export function Journey() {
           {field && <a className="jr-up" href="#plan" aria-label="Return to Plan"><ArrowUp /><span>Top</span></a>}
         </header>
         <Signature variant="a" />
-        <Plates variant="a" onOpen={open} />
+        <Plates variant="a" onOpen={open} released={released} />
         <footer className="vb-footer">
-          <a className="vb-work" href="#field"><span>F1</span> Selected work <ArrowDown aria-hidden="true" /></a>
+          <a className="vb-work" href="#field"><span>F1</span> Follow the floor <ArrowDown aria-hidden="true" /></a>
           <span className="vb-instruction"><Hand aria-hidden="true" /><span>Drag the grips</span></span>
           <span id="vb-instructions" className="sr-only">
             Drag the grip or use arrow keys to move. Hold Shift for larger steps. Home resets the panel.
@@ -132,35 +132,46 @@ export function Journey() {
           <Contact />
         </footer>
       </section>
-      <FloorLayer />
-      <section id="field" aria-labelledby="field-title" data-released={released}>
-        <canvas aria-hidden="true" />
-        <div className="field-story">
-          <div className="field-question">
-            <p className="jr-tag"><span>F1</span> Win the Handoff</p>
-            <h2 id="field-title">Can the floor<br />crew <em>start?</em></h2>
-          </div>
-          <a className="field-art" href="#win-the-handoff" onClick={open}
-            aria-label="Inspect the kitchen floor and overhead work" aria-haspopup="dialog">
-            <Kitchen released={released} />
-          </a>
-          <div className="field-answer">
-            <p>On a commercial kitchen remodel, I had to keep the floor clear for the crew working on the hood. One last check would let the flooring crew move in.</p>
-            <a className="jr-action" href="#win-the-handoff" onClick={open} aria-haspopup="dialog">
-              Inspect the handoff <ArrowUpRight aria-hidden="true" />
+      <section id="field" tabIndex={-1} aria-labelledby="field-title" data-released={released}>
+        <div className="field-world">
+          <canvas aria-hidden="true" />
+          <div className="field-story">
+            <div className="field-question">
+              <p className="jr-tag"><span>F1</span> Win the Handoff</p>
+              <h2 id="field-title">{released
+                ? <>The floor crew<br />can <em>start.</em></>
+                : <>Can the floor<br />crew <em>start?</em></>}</h2>
+            </div>
+            <a className="field-art" href="#win-the-handoff" onClick={open}
+              aria-label={released ? "Review the kitchen floor release" : "Inspect the kitchen floor and overhead work"} aria-haspopup="dialog">
+              <Kitchen released={released} />
             </a>
+            <div className="field-answer">
+              <p>{released
+                ? "The hood check is complete. The ladder is out, and the flooring crew has the kitchen to itself."
+                : "On a commercial remodel, two crews needed the same kitchen. Starting the floor would cut off access to the hood."}</p>
+              <a className="jr-action" href="#win-the-handoff" onClick={open} aria-haspopup="dialog">
+                {released ? "Review the sequence" : "Inspect the handoff"} <ArrowUpRight aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+          <footer className="field-foot">
+            <span>F1 <span>／</span> Reconstruction</span>
+            <a className="jr-next" href="#truemate" aria-haspopup="dialog" onClick={open}>
+              <span>From field to </span>Systems <ArrowUpRight aria-hidden="true" />
+            </a>
+            <Contact />
+          </footer>
+          <div className="jr-trace" aria-hidden="true">
+            <span>Kitchen access <b>{released ? "Floor released" : "Hood check pending"}</b></span>
           </div>
         </div>
-        <footer className="field-foot">
-          <span>01 <span>／</span> Field reconstruction</span>
-          <Contact />
-        </footer>
       </section>
       {project && (
         <Sheet project={project} close={close}>
           {project === "win-the-handoff"
             ? <CaseStudy released={released} toggle={() => setReleased(value => !value)} />
-            : <TruematePreview />}
+            : <TruematePreview released={released} />}
         </Sheet>
       )}
     </main>

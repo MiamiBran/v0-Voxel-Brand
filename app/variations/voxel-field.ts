@@ -111,7 +111,21 @@ function footprint(p: Panel, size: number) {
   }
 }
 
-export function createVoxelField(canvas: HTMLCanvasElement): Field {
+// Press the ceramic surface around the projected kitchen, leaving an aisle
+// out from the ladder feet. The button and the terrain share the same hold.
+function kitchenPressure(x: number, y: number, size: number, floor: Panel, lane: Panel) {
+  const u = (x - floor.x) / (floor.width * .55)
+  const v = (y - floor.y + (x - floor.x) * .17 - size * 1.5) / (floor.height * .73)
+  const rim = bell((Math.sqrt(u * u + v * v) - 1) * 2.25)
+  const down = (y - lane.y) / lane.height
+  const across = (x - lane.x - (y - lane.y) * 1.4) / (lane.width + size)
+  const corridor = bell(across * 1.4) * bell((down - .3) * .95)
+  const shoulder = bell((v - 1 + u * .65) * 1.35) * clamp(-u)
+  const bed = .88 * rim + .69 * shoulder
+  return bed * (1 - corridor) + corridor * lane.lift * 1.18
+}
+
+export function createVoxelField(canvas: HTMLCanvasElement, scene: "study" | "kitchen" = "study"): Field {
   const ctx = canvas.getContext("2d", { alpha: false })!
   const atlas = makeAtlas()
   let heights = new Float32Array(0)
@@ -171,7 +185,10 @@ export function createVoxelField(canvas: HTMLCanvasElement): Field {
         const mx = (x - cursor.x) / pointerRadius
         const my = (y - cursor.y - size * 1.45) / pointerRadius
         const touch = cursor.strength * Math.exp(-mx * mx - my * my)
-        const target = Math.min(1.32, primary + secondary * subForce + touch * .78)
+        const bed = scene === "kitchen"
+          ? kitchenPressure(x, y, size, panels[0], panels[1])
+          : primary + secondary * subForce
+        const target = Math.min(1.32, bed + touch * .78)
 
         // One underdamped mass per column. A fast sweep leaves a wave that
         // continues to move when the pointer and both panels stop.

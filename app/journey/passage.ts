@@ -1,23 +1,21 @@
 import { createVoxelField } from "../variations/voxel-field"
 import type { Frame, Panel } from "../variations/field"
-
-function ramp(from: number, to: number, value: number) {
-  const t = Math.min(1, Math.max(0, (value - from) / (to - from)))
-  return t * t * (3 - 2 * t)
-}
+import { camera, ramp } from "./floor-motion"
 
 function pressure(): Panel {
   return { x: 0, y: 0, width: 0, height: 0, vx: 0, vy: 0, lift: 0, angle: 0 }
 }
 
-// Scroll remains native. The animated floor follows the actual dragged drawing,
-// including its tilt, and aligns with the kitchen's 16 × 9 tile footprint.
+// The plan and the site have one native scroll height each. Hold the scene in
+// view just during the move. Short screens can continue through it as usual.
 export function mountPassage(root: HTMLElement, onSection: (field: boolean) => void) {
   const plan = root.querySelector<HTMLElement>("#plan")!
   const field = root.querySelector<HTMLElement>("#field")!
+  const world = field.querySelector<HTMLElement>(".field-world")!
   const source = plan.querySelector<SVGGElement>("[data-floor]")!
-  const slab = root.querySelector<SVGSVGElement>(".floor-layer")!
-  const drawing = field.querySelector<SVGSVGElement>("[data-kitchen]")!
+  const anchor = field.querySelector<HTMLElement>(".field-art")!
+  const model = anchor.querySelector<HTMLElement>(".jr-cutaway")!
+  const trace = field.querySelector<HTMLElement>(".jr-trace")!
   const canvas = field.querySelector("canvas")!
   const media = matchMedia("(prefers-reduced-motion: reduce)")
   const events = new AbortController()
@@ -27,61 +25,76 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
     cursor: { x: 0, y: 0, strength: 0 }, panels: [pressure(), pressure()], reduced: media.matches,
   }
   let surface: ReturnType<typeof createVoxelField> | undefined
-  let near = false
   let pointer = false
   let raf = 0
   let last = 0
   let dirty = true
-  let top = 0
   let active = false
+  let visible = false
+  let offset = 0
 
   function register() {
-    const scene = field.getBoundingClientRect()
-    const target = drawing.getBoundingClientRect()
-    top = scene.top
-    const progress = 1 - top / plan.offsetHeight
-    const inField = top < innerHeight * .44
+    const top = field.getBoundingClientRect().top
+    const h = plan.offsetHeight
+    const p = 1 - top / h
+    const moving = !frame.reduced && p > 0 && p < 1
+    const rect = anchor.getBoundingClientRect()
+    const localY = rect.top - world.getBoundingClientRect().top
+    const origin = moving ? source.getScreenCTM() : null
+    const zoom = rect.width / 560
+    const inField = p > .57
     if (active !== inField) {
       active = inField
       onSection(active)
     }
-    const stacked = target.left < scene.width * .4
-    const step = frame.reduced ? 1 : ramp(.015, .7, progress)
-    const reveal = frame.reduced ? 1 : ramp(.64, .81, progress)
-    const flight = !frame.reduced && step > 0 && progress < .81
-    const origin = flight ? source.getScreenCTM() : null
-    if (origin) {
-      const scale = Math.hypot(origin.a, origin.b)
-      const endScale = target.width / 560
-      const mix = (a: number, b: number) => a + (b - a) * step
-      const x = mix(origin.e, target.left + 17 * endScale)
-      const y = mix(origin.f, target.top + 317 * endScale)
-      const tilt = Math.atan2(origin.b, origin.a) * (1 - step)
-      const zoom = mix(scale, 21 / 17 * endScale)
-      slab.style.transform = `translate3d(${x}px,${y}px,0) rotate(${tilt}rad) scale(${zoom}) translateY(-64px)`
-      slab.style.opacity = String(1 - reveal)
-    } else {
-      slab.style.opacity = "0"
-    }
-    source.style.opacity = !frame.reduced && step > 0 && progress < .986 ? ".12" : "1"
-    plan.toggleAttribute("data-scrolled", progress > .035)
-    field.toggleAttribute("data-arriving", reveal < .45)
-    field.style.setProperty("--arrival", String(reveal))
-    field.style.setProperty("--ink", String(frame.reduced ? 1 : ramp(stacked ? .52 : .25, .69, progress)))
 
-    // The two pressure points in the voxel simulation are the front edge
-    // of the floor and the exit path, in local canvas coordinates.
-    const [floor, exit] = frame.panels
-    floor.x = target.left + target.width * .54
-    floor.y = target.top - top + target.height * .83
-    floor.width = target.width * (.82 + .1 * reveal)
-    floor.height = target.height * .38
-    floor.lift = Number(field.dataset.released === "true")
-    exit.x = frame.width * (stacked ? .86 : .13)
-    exit.y = frame.height * (stacked ? .935 : .99)
-    exit.width = frame.width * (stacked ? .48 : .67)
-    exit.height = frame.height * (stacked ? .09 : .16)
-    exit.lift = stacked ? .8 + floor.lift * .2 : floor.lift * .76
+    offset = moving ? 0 : top
+    visible = moving || (top < innerHeight && top + frame.height > 0)
+    const enter = moving ? ramp(.19, .49, p) : 1
+    const exit = moving ? ramp(.035, .26, p) : 0
+    world.style.transform = moving ? "translate3d(0," + -top + "px,0)" : ""
+    world.style.setProperty("--warmth", String(enter))
+    world.style.setProperty("--edge", (localY + rect.height) + "px")
+    anchor.inert = moving && p < .82
+    world.style.setProperty("--ink", String(moving ? ramp(.76, .95, p) : 1))
+    const site = moving ? ramp(.48, .78, p) : 1
+    world.style.setProperty("--site", String(site))
+    world.style.setProperty("--bridge", String(moving ? ramp(.17, .4, p) : 1))
+    world.style.setProperty("--equipment", String(moving ? ramp(.65, .82, p) : 1))
+    plan.style.setProperty("--leaving", String(1 - exit))
+    plan.style.setProperty("--secondary", String(moving ? 1 - ramp(.01, .145, p) : 1))
+    plan.toggleAttribute("data-scrolled", p > .035)
+    field.toggleAttribute("data-arriving", moving && p < .82)
+    // Fade resting controls out of tab order as well as out of sight.
+    plan.toggleAttribute("data-away", !frame.reduced && p >= .26)
+    plan.toggleAttribute("data-departing", !frame.reduced && p >= .145)
+    source.style.opacity = origin ? "0" : "1"
+    const ready = field.dataset.released === "true"
+    const [floor, lane] = frame.panels
+    const end = { x: rect.left + 279.5 * zoom, y: localY + 306.66 * zoom, scale: zoom }
+    const pose = origin ? camera(p, frame.width, h, origin, end) : { ...end, tilt: 0 }
+    const pixels = 525 * pose.scale
+    model.style.transform = origin
+      ? "translate3d(" + (pose.x - rect.left) + "px," + (pose.y - localY) + "px,0) rotate(" +
+        pose.tilt + "rad) scale(" + pose.scale / zoom + ") translate(-49.910714%, -75.718519%)"
+      : ""
+    trace.style.opacity = String(moving ? ramp(.225, .34, p) * (1 - ramp(.5, .6, p)) : 0)
+    // Project the center of the ladder bay, including the lift of its middle row.
+    const lift = ready ? 0 : 24 * (1 - site)
+    const target = pose.y + (17.92 - lift) * pose.scale
+    trace.style.left = (pose.x + 21 * pose.scale) + "px"
+    trace.style.top = target + "px"
+    trace.style.setProperty("--drop", Math.max(0, Math.min(target - 135, pixels * .1 + h * .1)) + "px")
+    floor.x = pose.x
+    floor.y = pose.y
+    floor.width = pixels
+    floor.height = pixels * .28
+    // Front of the four-tile scaffold bay, in the same projection as the floor.
+    lane.x = pose.x + 73.5 * pose.scale
+    lane.y = pose.y + 49 * pose.scale
+    lane.width = 84 * pose.scale
+    lane.height = 105 * pose.scale
+    lane.lift = ready ? 0 : 1
   }
 
   function request() {
@@ -94,11 +107,11 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
       dirty = false
       register()
     }
-    if (!near || top >= innerHeight || top + frame.height <= 0) {
+    if (!visible) {
       last = 0
       return
     }
-    surface ??= createVoxelField(canvas)
+    surface ??= createVoxelField(canvas, "kitchen")
     frame.dt = last ? Math.min(1 / 30, (ms - last) / 1000) : 1 / 60
     frame.time = ms / 1000
     last = ms
@@ -124,7 +137,7 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
   function aim(e: PointerEvent) {
     if (!e.isPrimary || media.matches) return
     frame.cursor.x = e.clientX
-    frame.cursor.y = e.clientY - top
+    frame.cursor.y = e.clientY - offset
     pointer = true
     request()
   }
@@ -132,14 +145,40 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
     pointer = false
     request()
   }
+  // Only the explicit tour link sets a pace. Native scrolling, the chapter
+  // links and reduced motion remain independent of the tour.
+  let tour = 0
+  function stopTour() {
+    cancelAnimationFrame(tour)
+    tour = 0
+  }
+  function follow(e: MouseEvent) {
+    if (media.matches || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    stopTour()
+    const start = performance.now()
+    const from = window.scrollY
+    if (location.hash !== "#field") history.pushState(null, "", "#field")
+    function advance(now: number) {
+      const time = Math.min(1, (now - start) / 1750)
+      // Give the marked tiles time to register before the equipment arrives.
+      const progress = time < .45 ? .42 * ramp(0, .45, time) : .42 + .58 * ramp(.45, 1, time)
+      window.scrollTo({ top: from + (plan.offsetHeight - from) * progress, behavior: "instant" })
+      register()
+      tour = time < 1 ? requestAnimationFrame(advance) : 0
+      if (!tour) field.focus({ preventScroll: true })
+    }
+    tour = requestAnimationFrame(advance)
+  }
+  plan.querySelector<HTMLAnchorElement>(".vb-work")!.addEventListener("click", follow, { signal: events.signal })
+  for (const action of ["wheel", "pointerdown", "touchstart", "keydown", "popstate", "resize"]) {
+    window.addEventListener(action, stopTour, options)
+  }
+  media.addEventListener("change", stopTour, options)
   const resize = new ResizeObserver(measure)
-  resize.observe(field)
+  resize.observe(world)
   resize.observe(plan)
-  const visibility = new IntersectionObserver(([entry]) => {
-    near = entry.isIntersecting
-    refresh()
-  })
-  visibility.observe(field)
+  resize.observe(anchor)
   const gate = new MutationObserver(refresh)
   gate.observe(field, { attributes: true, attributeFilter: ["data-released"] })
   window.addEventListener("scroll", refresh, options)
@@ -150,10 +189,11 @@ export function mountPassage(root: HTMLElement, onSection: (field: boolean) => v
   field.addEventListener("pointerleave", leave, options)
   field.addEventListener("pointercancel", leave, options)
   measure()
+  register()
   return () => {
+    stopTour()
     events.abort()
     resize.disconnect()
-    visibility.disconnect()
     gate.disconnect()
     cancelAnimationFrame(raf)
   }

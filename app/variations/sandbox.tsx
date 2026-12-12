@@ -2,11 +2,13 @@
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { ArrowDown, ArrowRight, ArrowUpRight, Hand, Undo2 } from "lucide-react"
-import { portfolioActions, selectedWorkContent } from "@/lib/site-content"
+import { selectedWorkContent } from "@/lib/site-content"
 import { mountBoard } from "./board"
 import { BrandMark, FloorPlates, TruemateMark } from "./drawings"
 import { InstrumentName, VoxelName } from "./wordmarks"
 import type { Variant } from "./field"
+
+export const contactURL = "https://www.linkedin.com/in/brandontbartlett/"
 
 const directions = {
   a: { name: "Plan", title: "Reactive Drafting Sheet" },
@@ -51,7 +53,7 @@ export function Signature({ variant }: { variant: Variant }) {
 
 type OpenCase = (event: React.MouseEvent<HTMLAnchorElement>) => void
 
-function Plate({ main, children, onOpen }: { main?: boolean; children: React.ReactNode; onOpen?: OpenCase }) {
+function Plate({ main, children, onOpen, released }: { main?: boolean; children: React.ReactNode; onOpen?: OpenCase; released?: boolean }) {
   const name = main ? field.title : build.title
   const className = "vb-panel " + (main ? "vb-main" : "vb-secondary")
   const label = main ? `Move ${name}, field method, draft v1` : `Move ${name}, local build`
@@ -66,22 +68,25 @@ function Plate({ main, children, onOpen }: { main?: boolean; children: React.Rea
     <div className={className}>
       {children}
       <a href={main ? "#win-the-handoff" : "#truemate"} className="plate-link" aria-haspopup="dialog"
-        onClick={onOpen} aria-label={`Open ${name}`}>
-        {main && <span className="jr-open">Open case <ArrowUpRight aria-hidden="true" /></span>}
+        onClick={onOpen} aria-label={main ? `Open ${name}, kitchen floor ${released ? "released" : "on hold"}` : `Open ${name}`}>
+        {main && <span className="jr-open"><span>{released ? "Review" : "Inspect"}<span className="jr-subject"> kitchen</span></span> <ArrowUpRight aria-hidden="true" /></span>}
       </a>
       <button type="button" className="vb-handle" aria-label={label} aria-describedby="vb-instructions">{grip}</button>
     </div>
   )
 }
 
-export function Plates({ variant, onOpen }: { variant: Variant; onOpen?: OpenCase }) {
+export function Plates({ variant, onOpen, released }: { variant: Variant; onOpen?: OpenCase; released?: boolean }) {
   return (
     <>
-      <Plate main onOpen={onOpen}>
+      <Plate main onOpen={onOpen} released={released}>
         <span className="vb-type">01  Field method</span>
         <strong>{field.title}</strong>
         <span className="vb-status">DRAFT v1</span>
         <FloorPlates variant={variant} />
+        {onOpen && <span className="jr-pin" data-ready={released}>
+          Kitchen floor <b>{released ? "Released" : "Hood check pending"}</b>
+        </span>}
         {variant === "a" && <span className="vb-grab-area" aria-hidden="true" />}
       </Plate>
       <Plate onOpen={onOpen}>
@@ -134,7 +139,7 @@ export function Sandbox() {
         <span id="vb-instructions" className="sr-only">
           Drag freely or use arrow keys to move. Hold Shift for larger steps. Home returns a panel to its starting point.
         </span>
-        <a href={portfolioActions.linkedin.href} target="_blank" rel="noopener noreferrer" aria-label="Contact Brandon on LinkedIn">
+        <a href={contactURL} target="_blank" rel="noopener noreferrer" aria-label="Contact Brandon on LinkedIn">
           Contact <ArrowUpRight aria-hidden="true" />
         </a>
       </footer>

@@ -1,4 +1,5 @@
 import { useId } from "react"
+import { PlanFloor } from "../variations/drawings"
 
 // One unit is 1/21 of a tile. Keep the two slopes of Plan's pink floor.
 type Point = [number, number, number]
@@ -29,17 +30,40 @@ function block(x: number, y: number, z: number, w: number, d: number, h: number,
 function Floor({ hatch }: { hatch: string }) {
   return (
     <g stroke="#a32751">
-      {block(0, 0, -16, 336, 189, 16, rose)}
-      <g strokeWidth=".8" opacity=".83">
-        {ticks(15).map(i => <path key={i} transform={at(21 * (i + 1), 0, 0)} d="M0 0l189 58.37v16" />)}
-        {ticks(8).map(i => <path key={i} transform={at(0, 21 * (i + 1), 0)} d="M0 16V0l336-79.06" />)}
+      <g transform="scale(1.23529411765)"><PlanFloor /></g>
+      <g className="kitchen-infill">
+        {ticks(3).map(row => (
+          <g key={row}>
+            {ticks(4).map(col => (
+              <g key={col}>{block(126 + 21 * col, 63 + 21 * row, -17, 21, 21, 17, rose)}</g>
+            ))}
+          </g>
+        ))}
       </g>
-      <g className="kitchen-access">
-        <path fill={hatch} stroke="#a32751" strokeWidth="1.5" d={face([105, 84, 0], [189, 84, 0], [189, 189, 0], [105, 189, 0])} />
-        <path transform={at(105, 189, 0)} fill="#d03966" d="M0 0l84-19.76v16L0 16Z" />
+      <g className="kitchen-bay">
+        <g className="kitchen-access kitchen-hatch">
+          <path fill={hatch} stroke="#a32751" strokeWidth="1.5" d={face([105, 84, 0], [189, 84, 0], [189, 189, 0], [105, 189, 0])} />
+          <path transform={at(105, 189, 0)} fill="#d03966" d="M0 0l84-19.76v18L0 18Z" />
+        </g>
+        <g className="kitchen-access bay-tiles">
+          {ticks(5).map(row => (
+            <g key={row} className="bay-row">
+              {ticks(4).map(col => (
+                <g key={col}>
+                  {block(168 - 21 * col, 84 + 21 * row, -16, 21, 21, 16, brass)}
+                </g>
+              ))}
+            </g>
+          ))}
+        </g>
+        <g className="kitchen-clear" stroke="#075643" fill="#abedd4">
+          <path d={face([105, 84, 0], [189, 84, 0], [189, 189, 0], [105, 189, 0])} />
+          <path transform={at(105, 189, 0)} fill="#207158" d="M0 0l84-19.76v18L0 18Z" />
+          <path transform={flat} d="M147 174V108m-18 18 18-18 18 18" strokeWidth="5" fill="none" />
+        </g>
       </g>
-      <g fill="#962549" stroke="none" opacity=".16" transform={flat}>
-        <path d="M23 14h168v75H23zM217 13h90v143h-90z" />
+      <g className="kitchen-fittings">
+        <path fill="#962549" stroke="none" opacity=".16" transform={flat} d="M23 14h168v75H23zM217 13h90v143h-90z" />
       </g>
     </g>
   )
@@ -222,16 +246,20 @@ export function KitchenDrawing({ released, className }: { released: boolean; cla
       `}</style>
       <g transform="translate(17 317)">
         <Floor hatch={`url(#${hatchId})`} />
-        <WashStation />
-        <g strokeDasharray="4 4" strokeWidth=".95">
-          {[[20, 9], [205, 9], [20, 97], [205, 97]].map(([x, y]) => <path key={x + y} d={line([x, y, 146], [x, y, 0])} />)}
+        <g className="kitchen-fittings">
+          <WashStation />
+          <g strokeDasharray="4 4" strokeWidth=".95">
+            {[[20, 9], [205, 9], [20, 97], [205, 97]].map(([x, y]) => <path key={x + y} d={line([x, y, 146], [x, y, 0])} />)}
+          </g>
+          <Range />
         </g>
-        <Range />
-        <g className="kitchen-overhead">
-          <Hood />
-          <Duct />
+        <g className="kitchen-install">
+          <g className="kitchen-overhead">
+            <Hood />
+            <Duct />
+          </g>
+          <Ladder />
         </g>
-        <Ladder />
       </g>
     </svg>
   )

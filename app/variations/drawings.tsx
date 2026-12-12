@@ -55,12 +55,9 @@ const base = slab([
   "################",
 ], 17, 4, 5.25, 15, ["#f9e0e7", "#efb4c7", "#e99cb6", "#a42651"])
 
-// The same 16 × 9 floor travels from the cover into the kitchen cutaway.
-export function FloorLayer() {
-  return (
-    <svg className="floor-layer" viewBox="0 -64 425 126.25" width="425" height="126.25"
-      fill="none" strokeWidth="1.05" strokeLinejoin="round" aria-hidden="true">{base}</svg>
-  )
+// The Field scene keeps this exact drawing, including the open center.
+export function PlanFloor() {
+  return base
 }
 
 const cyan = ["#def2f0", "#ade0e0", "#8ccecf", "#206e73"]

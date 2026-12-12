@@ -25,10 +25,31 @@ interchangeable or silently merged. Neither candidate is a public deployment.
 The separate review candidate remains approval-bound before commit, merge,
 push, or deployment.
 
+## Review the first passage
+
+On `prototype/brand-variations`, use the preview command below and open
+[the journey](http://localhost:3010/journey). The home page is separate.
+The first review covers Plan, the move into Field, and one decision.
+
+1. Move Win the Handoff by its grip. Its face opens the kitchen directly.
+   Close it, then choose **Follow the floor** or scroll at your own pace.
+2. Check that the pink floor starts where you left it and the marked tiles
+   become the ladder footprint. Reduced motion keeps the two views still.
+3. Open **Inspect the handoff**. Complete step 08. Close, Escape or Back
+   should restore your place. Check the headline and the plate on Plan.
+   Reopen to replay. A reload starts a fresh demonstration.
+4. Systems opens a local Truemate example on this page. Approving as Sam
+   mirrors `SharedExpenseTest.testLargeExpenseWaitsForMajorityApprovalThenSettles`.
+   It updates the illustrated balances only. Weekly close is a separate step.
+
+The full Systems and Contact chapters follow review of this passage.
+For the grid and floor projection tests, run
+`node --experimental-strip-types --test tests/*.test.mjs` on Node 22.14 or later.
+
 ## Brand variations preview
 
 On `prototype/brand-variations`, compare three approved visual studies
-based on the drafting sheet at `863504e`. The final direction is open.
+based on the drafting sheet at `863504e`. Keep these available for comparison.
 Each study consists of one full-screen hero, two draggable project panels,
 and a contact footer.
 
