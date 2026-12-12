@@ -65,6 +65,7 @@ function Plates({ variant }: { variant: Variant }) {
         <strong>{field.title}</strong>
         <span className="vb-status">DRAFT v1</span>
         <FloorPlates variant={variant} />
+        {variant === "a" && <span className="vb-grab-area" aria-hidden="true" />}
       </button>
       <button className="vb-panel vb-secondary" aria-label={`Move ${build.title}, local build`} aria-describedby="vb-instructions">
         <span className="vb-handle" aria-hidden="true"><span className="vb-grip" /></span>
@@ -72,6 +73,7 @@ function Plates({ variant }: { variant: Variant }) {
         <strong>{build.title}</strong>
         <span className="vb-status">Local build</span>
         {variant === "a" && <ArrowRight className="vb-arrow" strokeWidth={2.5} aria-hidden="true" />}
+        {variant === "a" && <span className="vb-grab-area" aria-hidden="true" />}
       </button>
     </>
   )

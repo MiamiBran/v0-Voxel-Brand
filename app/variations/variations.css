@@ -157,6 +157,8 @@
 .vb-panel:is(:hover,:focus-visible) { --plate-spread: 2px }
 .vb-panel[data-dragging] { --plate-spread: 5px }
 .vb-panel > * { position: absolute; pointer-events: none }
+/* Keep the original left and bottom edges grabbable through the 5px hover slide. */
+.vb-panel:hover > .vb-grab-area { inset: 0 0 -8px -8px; pointer-events: auto }
 .vb-panel strong { font-size: 8.8cqw; font-weight: 690; letter-spacing: -.05em; white-space: nowrap }
 .vb-type,.vb-status { font: 400 max(10px,3.25cqw)/1 var(--mono); text-transform: uppercase; white-space: nowrap }
 .vb-grip {

@@ -30,7 +30,7 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
   let rows = 0
   let step = 0
 
-  function draw({ width, height, panels, cursor, dt, dpr, reduced, selected, bottom }: Frame) {
+  function draw({ width, height, panels, cursor, dt, dpr, reduced, selected, bottom, landing }: Frame) {
     const big = panels[0]
     const active = panels[selected]
     const unit = Math.max(15, Math.min(width / 68, 30), Math.sqrt(width * height / 3800))
@@ -139,6 +139,16 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = paper
     ctx.fillRect(0, 0, width, height)
+    if (landing) {
+      // A tint under the mesh previews the snapped footprint while the
+      // panel itself still follows the pointer between cells.
+      ctx.save()
+      ctx.translate(landing.x, landing.y)
+      ctx.rotate(active.angle)
+      ctx.fillStyle = rose + "1a"
+      ctx.fillRect(-active.width / 2, -active.height / 2, active.width, active.height)
+      ctx.restore()
+    }
     ctx.beginPath()
     for (let row = 0; row < rows; row++) trace(row * cols * 4, 4, cols)
     for (let col = 0; col < cols; col++) trace(col * 4, cols * 4, rows)

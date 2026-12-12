@@ -49,7 +49,27 @@ the development badge. Select Plan, Field or Systems to compare the same gesture
 
 Drag either panel or focus it and use the arrow keys. Shift increases the
 step. Home restores that panel and Reset restores both. Reduced motion
-keeps direct movement and skips cursor ripples and spring settling.
+applies positions immediately and skips the cursor ripples and spring settling.
+
+### Plan panel movement
+
+The mouse interaction follows measurements from the [Beaucoup homepage](https://beaucoup.studio/en/).
+Hover shifts a panel 5 px right and 5 px up. Press brings it forward and
+undoes that offset. The panel follows freely at its original size and angle.
+Each new destination starts a 200 ms `cubic-bezier(.23, 1, .32, 1)` transition
+from the current visible position. The panel covers about 78% of a single
+step in 50 ms and 97% in 100 ms. The paper responds to that same motion.
+
+On release the pointer's start and end cells determine displacement. At
+1440 px wide the reference used 24 columns with a 56.25 px pitch. In two
+tests, moving 24 px left and 24 px down from different points on one panel
+landed one cell left and one cell down respectively. Plan keeps this coarse
+placement grid separate from its fine spring mesh. A rose tint previews the
+last whole-cell position that fits between the header and footer.
+
+Touch and pen retain direct dragging. Field and Systems keep free placement.
+Run `node --experimental-strip-types --test tests/plan-motion.test.mjs` with
+Node 22.14 or later to replay the measured drops and check the easing curve.
 
 ## Run locally
 
