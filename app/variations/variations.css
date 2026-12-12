@@ -18,8 +18,10 @@
 }
 /* Use the portfolio's light paper and ink even when the site is in dark mode. */
 .vb[data-variant="a"] {
-  --paper: #ece9e4;
-  --plate: #efede8;
+  --paper: #efe9e3;
+  --plate: #f6efe7;
+  --rose: #c63769;
+  --cyan: #00899c;
   --ink: #101214;
   --label: color-mix(in srgb, var(--rose) 84%, var(--ink));
   color: var(--ink);
@@ -212,7 +214,7 @@
 .vb[data-variant="a"] .vb-type { left: 14.5%; top: 3.45%; color: var(--label) }
 .vb[data-variant="a"] .vb-main strong { top: 14%; left: 6.1%; font-size: 9cqw; font-weight: 735 }
 .vb[data-variant="a"] .vb-main .vb-status { right: 7%; top: 3.45%; text-transform: none }
-.vb[data-variant="a"] .vb-main > svg { width: 70%; height: 71%; left: 15%; bottom: 3% }
+.vb[data-variant="a"] .vb-main > svg { width: 72%; height: 73%; left: 14%; bottom: 2% }
 .vb[data-variant="a"] .vb-secondary {
   left: 54.3%;
   top: 83%;
@@ -233,7 +235,7 @@
   position: absolute;
   z-index: 4;
   inset: 0;
-  opacity: .03;
+  opacity: .055;
   pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.9' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
 }

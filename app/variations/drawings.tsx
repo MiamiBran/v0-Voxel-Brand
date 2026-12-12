@@ -8,7 +8,7 @@ const mint = "#a1ffd3"
 // so the moving assembly only needs a few composited groups.
 function slab(
   rows: string[], step: number, rise: number, fall: number, depth: number,
-  ink: string,
+  [top, left, right, ink]: string[],
 ) {
   let tiles = "", near = "", far = "", perimeter = ""
   rows.forEach((row, j) => {
@@ -34,11 +34,11 @@ function slab(
     }
   })
   return (
-    <g color={ink} stroke="currentColor">
-      <path d={near} fill="color-mix(in srgb, currentColor 25%, var(--plate))" />
-      <path d={far} fill="color-mix(in srgb, currentColor 40%, var(--plate))" />
-      <path d={tiles} fill="color-mix(in srgb, currentColor 5%, var(--plate))" strokeWidth=".8" strokeOpacity=".8" />
-      <path d={perimeter} fill="none" strokeWidth="1.2" />
+    <g stroke={ink}>
+      <path d={near} fill={left} />
+      <path d={far} fill={right} />
+      <path d={tiles} fill={top} strokeWidth=".95" strokeOpacity=".92" />
+      <path d={perimeter} fill="none" strokeWidth="1.3" />
     </g>
   )
 }
@@ -53,8 +53,9 @@ const base = slab([
   "################",
   "################",
   "################",
-], 17, 4, 5.25, 15, "var(--rose)")
+], 17, 4, 5.25, 15, ["#f9e0e7", "#efb4c7", "#e99cb6", "#a42651"])
 
+const cyan = ["#def2f0", "#ade0e0", "#8ccecf", "#206e73"]
 const gallery = slab([
   "###.#############",
   "#################",
@@ -65,7 +66,7 @@ const gallery = slab([
   "#################",
   "#################",
   "#####.###.##.####",
-], 16, 3.75, 4.75, 14, "var(--cyan)")
+], 16, 3.75, 4.75, 14, cyan)
 
 const roof = slab([
   "######..#########",
@@ -76,11 +77,12 @@ const roof = slab([
   "#################",
   "#################",
   "########.########",
-], 16, 3.75, 4.75, 14, "var(--green)")
+], 16, 3.75, 4.75, 14, ["#e7f1dd", "#c9ddbe", "#accaab", "#436b4d"])
 
-const cap = slab([".##.", "####", "####", ".##."], 20, 5.5, 6, 15, "var(--ochre)")
-const crown = slab(["#"], 24, 6, 7, 19, "var(--ochre)")
-const riser = slab(["#"], 16, 3.75, 4.75, 18, "var(--cyan)")
+const ochre = ["#fff3d6", "#f7d595", "#eab65d", "#aa6516"]
+const cap = slab([".##.", "####", "####", ".##."], 20, 5.5, 6, 15, ochre)
+const crown = slab(["#"], 24, 6, 7, 38, ochre)
+const riser = slab(["#"], 16, 3.75, 4.75, 18, cyan)
 
 function Column({ x, y, height }: { x: number; y: number; height: number }) {
   return (
@@ -115,7 +117,6 @@ function Blueprint() {
       <g style={{ transform: "translateY(calc(-1 * var(--plate-spread, 0px)))" }}>
         <g transform="translate(20 93)">{roof}</g>
         <g transform="translate(166 45)">{cap}</g>
-        <g transform="translate(224 33)">{crown}</g>
         <g transform="translate(224 14)">{crown}</g>
       </g>
     </svg>

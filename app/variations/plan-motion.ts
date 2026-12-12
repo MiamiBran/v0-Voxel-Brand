@@ -5,28 +5,64 @@ import type { Panel } from "./field"
 export const pitch = 20
 export const origin = -1
 
-// Move shared intersections in the panel's rotated coordinate system.
-// Velocity is already smoothed by the board and decays through the drop.
-export function flexPlan(nodes: Float32Array, p: Panel) {
-  const cos = Math.cos(p.angle), sin = Math.sin(p.angle)
+function gaussian(n: number) {
+  return Math.exp(-n * n)
+}
+
+// The panels hold a contour even at rest. Lift deepens it and the visible
+// panel's velocity compresses the lines on the leading edge.
+export function flexPlan(rest: Float32Array, target: Float32Array, p: Panel, primary: boolean, reduced: boolean) {
+  const c = Math.cos(p.angle), s = Math.sin(p.angle)
   const rx = p.width / 2, ry = p.height / 2
-  const speed = Math.hypot(p.vx, p.vy)
-  const pull = 4.8 / (speed + 480)
-  const swell = 1.2 * p.lift + 1.6 * speed / (speed + 480)
-  const range = pitch * 5
-  for (let i = 0; i < nodes.length; i += 2) {
-    const dx = nodes[i] - p.x, dy = nodes[i + 1] - p.y
-    const u = dx * cos + dy * sin, v = dy * cos - dx * sin
-    // Smoothly taper pressure over the next five cells outside each edge.
-    const a = Math.max(0, Math.abs(u) - rx), b = Math.max(0, Math.abs(v) - ry)
-    const d = (a * a + b * b) / (range * range)
-    if (d >= 1) continue
-    const weight = (1 - d) ** 3
-    const nx = Math.max(-1, Math.min(1, u / rx))
-    const ny = Math.max(-1, Math.min(1, v / ry))
-    nodes[i] += weight * (pull * p.vx + swell * (nx * cos - ny * sin))
-    nodes[i + 1] += weight * (pull * p.vy + swell * (ny * cos + nx * sin))
+  if (!rx || !ry) return
+  const radius = Math.min(144, rx * .78)
+  const bevel = Math.min(radius, ry * .46 + pitch)
+  const vx = reduced ? 0 : Math.tanh(p.vx / 1300)
+  const vy = reduced ? 0 : Math.tanh(p.vy / 1300)
+  const force = (primary ? 1 : .37) + (reduced ? 0 : p.lift * .18)
+
+  for (let i = 0; i < rest.length; i += 2) {
+    const dx = rest[i] - p.x, dy = rest[i + 1] - p.y
+    const u = dx * c + dy * s, v = dy * c - dx * s
+    const edgeX = Math.max(0, Math.abs(u) - rx + pitch * 2.3)
+    const edgeY = Math.max(0, Math.abs(v) - ry + pitch * 2.3)
+    const edge = Math.exp(-(edgeX * edgeX + edgeY * edgeY) / (bevel * bevel))
+    const nx = u / rx, ny = v / ry
+    const swell = gaussian(nx) * gaussian(v / (ry + pitch * 2))
+    const pressure = force * (.57 * edge + .43 * swell)
+    target[i] += pressure * (bevel * (nx + ny * .38) + radius * .36 * vx)
+    target[i + 1] += pressure * (bevel * (ny - nx * .38) + radius * (.36 * vy - .21))
+    target[i + 1] -= swell * force * bevel * .64 * gaussian((ny + 1) * 1.5)
+
+    // Carry the lower-left fold into the open space below the signature.
+    if (primary && dx < 0) {
+      const trail = (dy - ry * .88 + dx * .32) / radius
+      const wave = gaussian((dx + rx * 1.78) / (rx * 1.54)) * Math.min(1, -dx / rx)
+      const pull = radius * wave * gaussian(trail) * force
+      target[i] += pull * .6
+      target[i + 1] -= pull * .94
+    }
   }
+}
+
+// Use bounded time steps and snap the last fraction of a pixel so the
+// board can stop requesting frames once the paper has settled.
+export function settlePlan(nodes: Float32Array, speed: Float32Array, target: Float32Array, dt: number) {
+  let moving = false
+  const elapsed = Math.min(.033, dt)
+  for (let i = 0; i < nodes.length; i++) {
+    const delta = target[i] - nodes[i]
+    const v = speed[i] + (364 * delta - 21 * speed[i]) * elapsed
+    if (Math.abs(delta) > .025 || Math.abs(v) > .3) {
+      nodes[i] += v * elapsed
+      speed[i] = v
+      moving = true
+    } else {
+      nodes[i] = target[i]
+      speed[i] = 0
+    }
+  }
+  return moving
 }
 
 // Plan's artwork is tilted, but its occupancy stays on the page axes.

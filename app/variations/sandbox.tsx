@@ -1,8 +1,8 @@
 "use client"
 
-import { type CSSProperties, useLayoutEffect, useRef, useSyncExternalStore } from "react"
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { ArrowDown, ArrowRight, ArrowUpRight, Hand, Undo2 } from "lucide-react"
-import { heroSectionContent, portfolioActions, selectedWorkContent } from "@/lib/site-content"
+import { portfolioActions, selectedWorkContent } from "@/lib/site-content"
 import { mountBoard } from "./board"
 import { BrandMark, FloorPlates, TruemateMark } from "./drawings"
 import { InstrumentName, VoxelName } from "./wordmarks"
@@ -15,13 +15,6 @@ const directions = {
 }
 const keys = Object.keys(directions) as Variant[]
 const [field, build] = selectedWorkContent.projects
-const [rose, cyan, green, ochre] = heroSectionContent.drawingLevels
-const planInks = {
-  "--rose": rose.color,
-  "--cyan": cyan.color,
-  "--green": green.color,
-  "--ochre": ochre.color,
-} as CSSProperties
 
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange)
@@ -85,7 +78,7 @@ export function Sandbox() {
   useLayoutEffect(() => mountBoard(board.current!, variant), [variant])
 
   return (
-    <main ref={board} className="vb" data-variant={variant} style={variant === "a" ? planInks : undefined}>
+    <main ref={board} className="vb" data-variant={variant}>
       <canvas key={variant} aria-hidden="true" />
       <header className="vb-header">
         <div className="vb-brand"><BrandMark variant={variant} /><span>Bartlett Builds</span></div>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { flexPlan, landingAxis, origin, pitch, planEase, planFootprint, slidePlan } from "../app/variations/plan-motion.ts"
+import { flexPlan, landingAxis, origin, pitch, planEase, planFootprint, settlePlan, slidePlan } from "../app/variations/plan-motion.ts"
 
 test("grip crossings follow the 20 px paper on all screen widths", () => {
   assert.equal(pitch, 20)
@@ -32,28 +32,41 @@ test("the highlight follows the landing cells while the visible panel catches up
   }
 })
 
-test("pressure follows velocity, fades outside the edge and leaves flat paper at rest", () => {
-  const panel = { width: 200, height: 100, angle: 0, x: 200, y: 100, vx: 800, vy: 0, lift: 1 }
-  const rest = new Float32Array([200, 100, 300, 100, 340, 100, 400, 100])
-  const nodes = rest.slice()
-  flexPlan(nodes, panel)
-  const edge = nodes[2] - 300
-  assert.ok(nodes[0] > 200 && edge > 2 && edge < 7)
-  assert.ok(nodes[4] > 340 && nodes[4] - 340 < edge)
-  assert.equal(nodes[6], 400)
-  nodes.set(rest)
-  flexPlan(nodes, { ...panel, vx: -800 })
-  assert.ok(nodes[0] < 200)
-  nodes.set(rest)
-  flexPlan(nodes, { ...panel, vx: 0, lift: 0 })
-  assert.deepEqual(nodes, rest)
+const plate = { width: 560, height: 440, angle: -.092, x: 900, y: 400, vx: 0, vy: 0, lift: 0 }
+const paper = new Float32Array([900, 150, 1200, 400, 355, 770, 50, 50])
+
+function shape(panel, reduced = false) {
+  const target = paper.slice()
+  flexPlan(paper, target, panel, true, reduced)
+  return target
+}
+
+test("the resting sheet arches above the plate and folds below the signature", () => {
+  const contour = shape(plate)
+  assert.ok(contour[1] < paper[1] - 50)
+  assert.ok(contour[2] > paper[2] + 30)
+  assert.ok(contour[5] < paper[5] - 50)
+  assert.ok(Math.abs(contour[6] - paper[6]) < .1)
+  assert.ok(Math.abs(contour[7] - paper[7]) < .1)
 })
 
-test("pressure tracks the rotated plate and stays local on a fast flick", () => {
-  const nodes = new Float32Array([200, 380, 380, 200])
-  flexPlan(nodes, { width: 300, height: 60, angle: Math.PI / 2, x: 200, y: 200, vx: 0, vy: 2200, lift: 1 })
-  assert.ok(nodes[1] > 380 && nodes[1] < 387)
-  assert.deepEqual(nodes.slice(2), new Float32Array([380, 200]))
+test("travel pushes the leading edge while reduced motion keeps the resting contour", () => {
+  const right = { ...plate, vx: 800, lift: 1 }
+  const left = { ...right, vx: -800 }
+  assert.ok(shape(right)[2] > shape(plate)[2])
+  assert.ok(shape(right)[2] > shape(left)[2])
+  assert.deepEqual(shape(right, true), shape(plate))
+})
+
+test("the mesh settles precisely after a flick, including a delayed frame", () => {
+  const nodes = shape({ ...plate, vx: 1800, vy: -600, lift: 1 })
+  const target = shape(plate)
+  const speed = new Float32Array(nodes.length)
+  assert.equal(settlePlan(nodes, speed, target, .5), true)
+  assert.notDeepEqual(nodes, target)
+  for (let i = 0; i < 90; i++) settlePlan(nodes, speed, target, 1 / 60)
+  assert.deepEqual(nodes, target)
+  assert.equal(settlePlan(nodes, speed, target, 1 / 60), false)
 })
 
 test("bounds stop a drop at the last whole cell that fits", () => {

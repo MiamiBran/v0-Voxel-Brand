@@ -116,7 +116,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     frame.dt = dt
     frame.time = ms * .001
     frame.reduced = media.matches
-    const strength = variant !== "a" && hovered && !frame.reduced ? 1 : 0
+    const strength = hovered && !frame.reduced ? 1 : 0
     cursor.strength += (strength - cursor.strength) * (1 - Math.exp(-dt * 22))
     let moving = Math.abs(cursor.strength - strength) > .002
     if (!moving || frame.reduced) cursor.strength = strength
@@ -180,7 +180,6 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
 
   function updatePointer(e: PointerEvent) {
     if (!e.isPrimary) return
-    if (variant === "a" && !drag) return
     cursor.x = e.clientX
     cursor.y = e.clientY
     hovered = cursor.y > top && cursor.y < bottom
