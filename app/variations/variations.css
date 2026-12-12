@@ -1,7 +1,9 @@
 /* One viewport, sized independently of the main portfolio shell. */
 .vb {
-  --paper: #fffaf1;
-  --blue: #0727df;
+  /* Keep the light paper from main even if another route saved dark mode. */
+  --paper: oklch(0.935 0.008 85);
+  --rose: #c83267;
+  --plate: #f5f0e8;
   --orange: #ff781b;
   --mono: var(--site-font-mono);
   --bar: clamp(60px, 6.6dvh, 86px);
@@ -53,17 +55,18 @@
 .vb-reset svg, .vb-footer svg { width: 1.2em; height: 1.2em; transition: transform .3s ease }
 .vb-reset:hover svg { transform: rotate(-30deg) }
 .vb-footer a:hover svg { transform: translate(2px,-2px) }
-.vb-header nav { gap: 0; border: 1px solid; font-weight: 700 }
+.vb-header nav { gap: 0; border: 1px solid; font-size: clamp(13px, 1.1vw, 18px); letter-spacing: .035em; text-transform: uppercase }
 .vb-header a {
   display: grid;
   place-items: center;
-  width: clamp(46px, 3vw, 64px);
+  padding-inline: clamp(12px,1.3vw,24px);
   height: clamp(36px, 2.45vw, 52px);
   transition: background .16s, color .16s;
 }
 .vb-header a + a { border-left: 1px solid #0c0b09 }
 .vb-header a:hover { background: #0001 }
 .vb-header a[aria-current] { background: #080808; color: var(--paper) }
+.vb[data-variant="a"] .vb-header nav { background: var(--paper) }
 .vb:not([data-variant="a"]) :is(.vb-footer,.vb-header) {
   inset-inline: 0;
   padding-inline: var(--gutter);
@@ -71,7 +74,7 @@
 .vb[data-variant="b"] :is(.vb-footer,.vb-header) { font: 680 clamp(15px, 1.44vw, 25px)/1 var(--site-font-sans) }
 .vb[data-variant="b"] .vb-footer { background: var(--paper) }
 .vb[data-variant="b"] .vb-header nav { gap: 5px; border: 0 }
-.vb[data-variant="b"] .vb-header a { border: 2px solid #111; width: clamp(44px,3.6vw,72px) }
+.vb[data-variant="b"] .vb-header a { border: 2px solid #111 }
 .vb[data-variant="c"] :is(.vb-header,.vb-footer) {
   background: var(--paper);
   border-color: #ffffff80;
@@ -81,7 +84,7 @@
 .vb[data-variant="c"] .vb-header { border-bottom: 1px solid #ffffff80 }
 .vb[data-variant="c"] .vb-brand { font: 700 clamp(14px,1.2vw,24px)/1 var(--mono); letter-spacing: 0 }
 .vb[data-variant="c"] nav { gap: clamp(9px,1.4vw,26px); border: 0 }
-.vb[data-variant="c"] nav a { border: 1px solid #fffe; width: clamp(36px,2.3vw,46px); aspect-ratio: 1; height: auto }
+.vb[data-variant="c"] nav a { border: 1px solid #fffe }
 .vb[data-variant="c"] nav a:hover { border-color: var(--orange); color: var(--orange) }
 .vb[data-variant="c"] nav a[aria-current] { color: #080808; background: #fafaf6 }
 .vb[data-variant="c"] .vb-footer > span:first-child::before {
@@ -108,7 +111,7 @@
   margin-left: -.045em;
 }
 .vb-signature em { display: block; font-style: normal; transform: skew(-12deg) scaleX(1.105); transform-origin: left; font-weight: 770; letter-spacing: -.049em }
-.vb[data-variant="a"] h1 svg { color: var(--blue); margin: -.055em 0 0; width: 101% }
+.vb[data-variant="a"] h1 svg { color: var(--rose); margin: -.055em 0 0; width: 101% }
 .vb[data-variant="a"] .vb-signature p { margin-top: .5em; font-size: max(15px,.232em); font-weight: 500; letter-spacing: -.039em }
 .vb[data-variant="b"] .vb-signature {
   width: min(73vw,120dvh);
@@ -162,44 +165,62 @@
 .vb-secondary > svg:first-of-type { height: 69%; width: 20%; left: 14%; top: 15% }
 .vb-secondary .vb-handle { left: 4%; top: 50%; transform: translateY(-50%) }
 
-.vb[data-variant="a"] .vb-main {
-  left: 69.5%;
-  top: 45%;
-  width: min(36.3vw,59dvh);
-  aspect-ratio: 1.27;
-  background: linear-gradient(122deg,#1034f9,#001bcf 89%);
-  border-radius: 3px;
-  color: white;
-  box-shadow: inset 0 0 2px #fff6, 0 2px 2px #010a6e, 6px 9px 10px #000c8460, 9px 18px 30px #030c713b;
+.vb[data-variant="a"] .vb-panel {
+  background: var(--plate);
+  border: 1px solid #191812;
+  border-radius: 2px;
+  box-shadow: 0 2px 1px #201a153b, 4px 9px 11px #23181024, 6px 16px 30px #35261c12;
 }
-.vb[data-variant="a"] .vb-main:is(:hover,[data-dragging]) {
-  box-shadow: inset 0 0 2px #fff6, 0 2px 2px #010a6e, 10px 17px 16px #000c8455, 12px 23px 42px #030c7144;
+.vb[data-variant="a"] .vb-main {
+  left: 68.8%;
+  top: 43.5%;
+  width: min(40vw,63dvh);
+  aspect-ratio: 1.27;
+  border-top: 2px solid var(--rose);
+}
+.vb[data-variant="a"] .vb-panel:is(:hover,[data-dragging],:focus-visible) {
+  box-shadow: 0 2px 2px #23171345, 7px 14px 16px #26190f2e, 12px 23px 40px #311e111a;
 }
 .vb[data-variant="a"] .vb-main::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 12%;
+  height: 11.5%;
   border-bottom: 1px solid;
 }
-.vb[data-variant="a"] .vb-main .vb-handle { left: 3.2%; top: 2.6% }
-.vb[data-variant="a"] .vb-type { left: 13.5%; top: 4% }
-.vb[data-variant="a"] .vb-main strong { top: 15%; left: 4.3%; font-size: 9.3cqw }
-.vb[data-variant="a"] .vb-main .vb-status { right: 4%; top: 4%; font-size: max(10px,3.25cqw) }
-.vb[data-variant="a"] .vb-main > svg { width: 67%; height: 65%; left: 16.5%; bottom: 4.5% }
+.vb[data-variant="a"] .vb-main::after {
+  content: "";
+  position: absolute;
+  right: 1.7%;
+  top: 5.35%;
+  width: 2.3cqw;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  background: linear-gradient(var(--rose) 0 0) center / 100% 1.5px no-repeat,
+    linear-gradient(var(--rose) 0 0) center / 1.5px 100% no-repeat;
+  transition: transform .32s;
+}
+.vb[data-variant="a"] .vb-main:is(:hover,:focus)::after { transform: translateY(-50%) rotate(90deg) scale(1.32) }
+.vb[data-variant="a"] .vb-main .vb-handle { left: 3.6%; top: 2.65% }
+.vb[data-variant="a"] .vb-type { left: 14.5%; top: 3.45%; color: #af2353 }
+.vb[data-variant="a"] .vb-main strong { top: 14%; left: 6.1%; font-size: 9cqw; font-weight: 735 }
+.vb[data-variant="a"] .vb-main .vb-status { right: 7%; top: 3.45%; text-transform: none }
+.vb[data-variant="a"] .vb-main > svg { width: 70%; height: 71%; left: 15%; bottom: 3% }
 .vb[data-variant="a"] .vb-secondary {
   left: 54.3%;
   top: 83%;
   width: min(27.2vw,48dvh);
   aspect-ratio: 5.25;
   border: 1.5px solid;
-  background: var(--paper);
-  box-shadow: 3px 4px 0 -2px #181525, 5px 7px 8px #04002b33;
-  border-radius: 3px;
+  box-shadow: 0 2px 0 #241f1a, 4px 8px 9px #271d142b;
 }
 .vb[data-variant="a"] .vb-secondary::after { content: ""; position: absolute; left: 37%; inset-block: 14%; border-left: 1px solid }
 .vb[data-variant="a"] .vb-arrow { width: 9%; height: 45%; top: 28%; right: 5% }
-.vb[data-variant="a"] .vb-secondary > svg:first-of-type { color: var(--blue) }
+.vb[data-variant="a"] .vb-secondary > svg:first-of-type { color: #0099b3 }
+.vb-work { display: flex; align-items: center; min-height: 44px; justify-self: start; gap: .4em }
+.vb-work span { color: #b12353; margin-right: .65em }
+.vb-work:hover svg { transform: translateY(3px) }
+.vb[data-variant="a"] .vb-main:focus:not(:active) { --plate-spread: 4px }
 .vb[data-variant="a"]::after {
   content: "";
   position: absolute;
@@ -341,13 +362,17 @@
 @media (max-width: 670px) {
   .vb-brand span,.vb-reset span { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
   .vb-reset { min-width: 44px; justify-content: center; font-size: 18px }
-  .vb-header nav a, .vb[data-variant="c"] nav a { height: 44px; width: 44px }
+  .vb-header nav a { height: 44px; padding-inline: clamp(6px, 2vw, 11px) }
+  .vb-header nav { font-size: clamp(11px, 3.1vw, 13px) }
+  .vb[data-variant="c"] nav { gap: 4px }
   .vb[data-variant="c"] .vb-header { height: 60px }
   .vb[data-variant="c"] .vb-brand svg { width: 2.1em; height: 2.1em }
   .vb .vb-footer { font-size: 12px; letter-spacing: -.04em }
   .vb[data-variant] .vb-footer { font-size: clamp(11px,3.25vw,14px) }
   .vb[data-variant="c"] .vb-footer > span:first-child::before { margin-right: .42em }
   .vb[data-variant="a"] .vb-instruction svg { display: none }
+  .vb-work { gap: .15em }
+  .vb-work span { margin-right: .25em }
   .vb[data-variant="a"] .vb-signature { font-size: min(15.5vw,9.3dvh) }
   .vb[data-variant="a"] .vb-signature p { font-size: max(14px,.28em) }
   .vb[data-variant="a"] .vb-main { left: 56%; width: min(72vw,39dvh) }
@@ -358,6 +383,11 @@
   .vb[data-variant="c"] .vb-secondary { width: max(188px,50vw); left: 67%; min-height: 48px }
   .vb[data-variant="c"] h1 { width: min(53vw,36dvh) }
   .vb[data-variant="c"] .vb-signature p { font-size: clamp(11px,3.45vw,15px) }
+}
+@media (max-width: 460px) {
+  .vb[data-variant="a"] .vb-footer { grid-template-columns: auto 1fr auto; gap: 4px }
+  .vb[data-variant="a"] .vb-instruction { justify-self: center }
+  .vb-work svg { display: none }
 }
 @media (orientation: landscape) and (max-height: 530px) {
   .vb[data-variant] { --bar: 52px; --foot: 44px }

@@ -41,11 +41,11 @@ BRAND_VARIATIONS_PREVIEW=1 pnpm next dev --webpack -p 3010
 
 Open [the sandbox](http://localhost:3010/variations). The preview flag keeps
 the webpack cache in memory, scopes file tracing to this checkout and hides
-the development badge. Select A, B or C to compare the same gesture.
+the development badge. Select Plan, Field or Systems to compare the same gesture.
 
-- [A · Drafting sheet](http://localhost:3010/variations#a) bends the paper around the moving panel.
-- [B · Voxel topography](http://localhost:3010/variations#b) raises and lights individual columns.
-- [C · CAD instrument](http://localhost:3010/variations#c) draws the grid toward the active corners and tracks coordinates.
+- [Plan · Drafting sheet](http://localhost:3010/variations#a) bends the grid around each panel on the warm gray paper from `main`. Rose lines mark compression.
+- [Field · Voxel topography](http://localhost:3010/variations#b) raises and lights individual columns.
+- [Systems · CAD instrument](http://localhost:3010/variations#c) draws the grid toward the active corners and tracks coordinates.
 
 Drag either panel or focus it and use the arrow keys. Shift increases the
 step. Home restores that panel and Reset restores both. Reduced motion

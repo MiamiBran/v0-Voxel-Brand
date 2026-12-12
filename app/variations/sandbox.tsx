@@ -1,7 +1,7 @@
 "use client"
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
-import { ArrowRight, ArrowUpRight, Hand, Undo2 } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUpRight, Hand, Undo2 } from "lucide-react"
 import { portfolioActions, selectedWorkContent } from "@/lib/site-content"
 import { mountBoard } from "./board"
 import { BrandMark, FloorPlates, TruemateMark } from "./drawings"
@@ -9,9 +9,9 @@ import { InstrumentName, VoxelName } from "./wordmarks"
 import type { Variant } from "./field"
 
 const directions = {
-  a: "Reactive Drafting Sheet",
-  b: "Kinetic Voxel Topography",
-  c: "Dark Reactive CAD Instrument",
+  a: { name: "Plan", title: "Reactive Drafting Sheet" },
+  b: { name: "Field", title: "Kinetic Voxel Topography" },
+  c: { name: "Systems", title: "Dark Reactive CAD Instrument" },
 }
 const keys = Object.keys(directions) as Variant[]
 const [field, build] = selectedWorkContent.projects
@@ -56,7 +56,7 @@ function Plates({ variant }: { variant: Variant }) {
         <span className="vb-handle" aria-hidden="true"><span className="vb-grip" /></span>
         <span className="vb-type">01  Field method</span>
         <strong>{field.title}</strong>
-        <span className="vb-status">Draft v1</span>
+        <span className="vb-status">DRAFT v1</span>
         <FloorPlates variant={variant} />
       </button>
       <button className="vb-panel vb-secondary" aria-label={`Move ${build.title}, local build`} aria-describedby="vb-instructions">
@@ -83,8 +83,8 @@ export function Sandbox() {
         <nav aria-label="Visual direction">
           {keys.map(key => (
             <a key={key} href={`#${key}`} aria-current={key === variant ? "page" : undefined}
-              title={directions[key]} aria-label={`${key.toUpperCase()} — ${directions[key]}`}>
-              {key.toUpperCase()}
+              title={directions[key].title} aria-label={`${directions[key].name} — ${directions[key].title}`}>
+              {directions[key].name}
             </a>
           ))}
         </nav>
@@ -92,12 +92,17 @@ export function Sandbox() {
           <Undo2 aria-hidden="true" /> <span>Reset</span>
         </button>
       </header>
-      <span className="sr-only" aria-live="polite">{directions[variant]}</span>
+      <span className="sr-only" aria-live="polite">{directions[variant].name}</span>
       <Signature variant={variant} />
       <Plates variant={variant} />
       {variant === "c" && <div className="vb-datum" aria-hidden="true" />}
       <footer className="vb-footer">
-        <span>0{keys.indexOf(variant) + 1} / 03</span>
+        {variant === "a" ? (
+          <button className="vb-work" aria-label={`Focus selected work, ${field.title}`}
+            onClick={() => board.current?.querySelector<HTMLButtonElement>(".vb-main")?.focus()}>
+            <span>F1</span> Selected work <ArrowDown aria-hidden="true" />
+          </button>
+        ) : <span>0{keys.indexOf(variant) + 1} / 03</span>}
         <span className="vb-instruction">{variant === "a" && <Hand aria-hidden="true" />}
           <span>Drag the panels</span>
         </span>

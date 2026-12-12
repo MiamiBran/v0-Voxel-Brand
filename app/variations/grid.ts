@@ -19,6 +19,7 @@ function footprint(p: Panel, intensity: number) {
 export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field {
   const ctx = canvas.getContext("2d", { alpha: false })!
   const cad = variant === "c"
+  const paper = getComputedStyle(canvas).getPropertyValue("--paper").trim()
   let nodes = new Float32Array(0)
   let cols = 0
   let rows = 0
@@ -100,6 +101,10 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
           }
         }
 
+        // Keep the crest of the sheet in view as it approaches the top edge.
+        if (!cad && ty < y && ty < radius * 3) {
+          ty += (y - ty) * .32 * gaussian(ty / radius)
+        }
         const mx = x - cursor.x
         const my = y - cursor.y
         const touch = (1 - pinned) * cursor.strength * Math.exp(-(mx * mx + my * my) / (radius * radius))
@@ -127,13 +132,13 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
     }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.fillStyle = cad ? "#06090a" : "#fffaf3"
+    ctx.fillStyle = paper
     ctx.fillRect(0, 0, width, height)
     ctx.beginPath()
     for (let row = 0; row < rows; row++) trace(row * cols * 4, 4, cols)
     for (let col = 0; col < cols; col++) trace(col * 4, cols * 4, rows)
     ctx.lineWidth = cad ? .79 : .86
-    ctx.strokeStyle = cad ? "#829da661" : "#174cff58"
+    ctx.strokeStyle = cad ? "#829da661" : "#50464738"
     ctx.stroke()
     if (cad) {
       for (const side of [-1, 1]) {
@@ -149,14 +154,20 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
           ctx.fillRect(x - unit * 3, y - unit * 3, unit * 6, unit * 6)
         }
       }
-    } else illuminate(big.x, big.y, big.width, "#0c29ffb3")
+    } else illuminate(big.x, big.y, big.width, "#4b394390")
     if (cursor.strength > .01) {
       ctx.globalAlpha = cursor.strength
-      illuminate(cursor.x, cursor.y, radius * 1.5, cad ? "#adffe4" : "#0c26ef")
+      illuminate(cursor.x, cursor.y, radius * 1.5, cad ? "#adffe4" : "#c83267db")
       ctx.globalAlpha = 1
     }
-    ruler(width, height, cad, bottom - 12)
-    if (cad) guides(active, panels[1 - selected])
+    if (cad) {
+      ruler(width, height, bottom - 12)
+      guides(active, panels[1 - selected])
+    } else {
+      registrationMarks()
+      stressedLines()
+      paperRail(width, height)
+    }
     return moving
   }
 
@@ -171,12 +182,71 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
   function illuminate(x: number, y: number, r: number, color: string) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r)
     g.addColorStop(0, color)
-    g.addColorStop(1, cad ? "#adffe400" : "#002aff00")
+    g.addColorStop(1, cad ? "#adffe400" : "#ae345800")
     ctx.strokeStyle = g
     ctx.stroke()
   }
 
-  function ruler(w: number, h: number, dark: boolean, baseline: number) {
+  function registrationMarks() {
+    // Registration marks move with their intersections, even under load.
+    ctx.beginPath()
+    for (let row = 3; row < rows; row += 5) {
+      for (let col = 4; col < cols; col += 5) {
+        const i = (row * cols + col) * 4
+        const x = nodes[i], y = nodes[i + 1]
+        ctx.moveTo(x - 4, y)
+        ctx.lineTo(x + 4, y)
+        ctx.moveTo(x, y - 4)
+        ctx.lineTo(x, y + 4)
+      }
+    }
+    ctx.strokeStyle = "#30273479"
+    ctx.lineWidth = .85
+    ctx.stroke()
+  }
+
+  // Rose ink follows the folds where neighboring mesh lines bunch up.
+  function stressedLines() {
+    ctx.beginPath()
+    const stride = cols * 4
+    for (let row = 1; row < rows - 1; row++) {
+      for (let col = 1; col < cols - 1; col++) {
+        const i = (row * cols + col) * 4
+        if (row % 3 === 0 && nodes[i + stride + 1] - nodes[i - stride + 1] < step * 1.12) {
+          accent(i, 4)
+        }
+        if (col % 3 === 0 && nodes[i + 4] - nodes[i - 4] < step * 1.12) {
+          accent(i, stride)
+        }
+      }
+    }
+    ctx.strokeStyle = "#df316e78"
+    ctx.lineWidth = 1
+    ctx.stroke()
+  }
+
+  function accent(i: number, stride: number) {
+    const x = nodes[i], y = nodes[i + 1]
+    ctx.moveTo((x + nodes[i - stride]) / 2, (y + nodes[i - stride + 1]) / 2)
+    ctx.quadraticCurveTo(x, y, (x + nodes[i + stride]) / 2, (y + nodes[i + stride + 1]) / 2)
+  }
+
+  function paperRail(w: number, h: number) {
+    const x = w < 650 ? 7.5 : 15.5
+    const size = w < 650 ? 5 : 8
+    ctx.strokeStyle = "#2c2827"
+    ctx.fillStyle = paper
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, h)
+    ctx.stroke()
+    for (let y = 31.5; y < h; y += Math.max(90, h / 8.4)) {
+      ctx.fillRect(x - size / 2, y - size / 2, size, size)
+      ctx.strokeRect(x - size / 2, y - size / 2, size, size)
+    }
+  }
+
+  function ruler(w: number, h: number, baseline: number) {
     ctx.beginPath()
     const left = w < 650 ? 5 : 12
     ctx.moveTo(left, 0)
@@ -185,15 +255,13 @@ export function createGrid(canvas: HTMLCanvasElement, variant: "a" | "c"): Field
       ctx.moveTo(left, y)
       ctx.lineTo(left + (y % 50 ? 4 : 11), y)
     }
-    if (dark) {
-      ctx.moveTo(0, baseline)
-      ctx.lineTo(w, baseline)
-      for (let x = 0; x < w; x += 10) {
-        ctx.moveTo(x, baseline)
-        ctx.lineTo(x, baseline + (x % 50 ? 4 : 10))
-      }
+    ctx.moveTo(0, baseline)
+    ctx.lineTo(w, baseline)
+    for (let x = 0; x < w; x += 10) {
+      ctx.moveTo(x, baseline)
+      ctx.lineTo(x, baseline + (x % 50 ? 4 : 10))
     }
-    ctx.strokeStyle = dark ? "#e9f8f4ba" : "#111327"
+    ctx.strokeStyle = "#e9f8f4ba"
     ctx.lineWidth = .9
     ctx.stroke()
   }

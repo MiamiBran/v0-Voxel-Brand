@@ -1,87 +1,125 @@
-import { useId } from "react"
 import type { Variant } from "./field"
 
 type DrawingProps = { variant: Variant }
 
 const mint = "#a1ffd3"
 
-// Square footings share the same two axes as the slab edges.
+// Axonometric tile runs. Batch each visible face orientation into one path
+// so the moving assembly only needs a few composited groups.
+function slab(
+  rows: string[], step: number, rise: number, fall: number, depth: number,
+  [top, left, right, ink]: string[],
+) {
+  let tiles = "", near = "", far = "", perimeter = ""
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      if (row[i] !== "#") continue
+      const x = (i + j) * step
+      const y = j * fall - i * rise
+      const start = `M${x} ${y}`
+      const across = `l${step} -${rise}`
+      const down = `l${step} ${fall}`
+      tiles += `${start}${across}${down}l-${step} ${rise}Z`
+      if (row[i - 1] !== "#") {
+        near += `${start}${down}v${depth}l-${step} -${fall}Z`
+        perimeter += start + down
+      }
+      if (rows[j + 1]?.[i] !== "#") {
+        const edge = `M${x + step} ${y + fall}${across}`
+        far += `${edge}v${depth}l-${step} ${rise}Z`
+        perimeter += edge
+      }
+      if (rows[j - 1]?.[i] !== "#") perimeter += start + across
+      if (row[i + 1] !== "#") perimeter += `M${x + step} ${y - rise}${down}`
+    }
+  })
+  return (
+    <g stroke={ink}>
+      <path d={near} fill={left} />
+      <path d={far} fill={right} />
+      <path d={tiles} fill={top} strokeWidth=".8" strokeOpacity=".8" />
+      <path d={perimeter} fill="none" strokeWidth="1.2" />
+    </g>
+  )
+}
+
+const base = slab([
+  "################",
+  "################",
+  "################",
+  "######....######",
+  "######....######",
+  "######....######",
+  "################",
+  "################",
+  "################",
+], 17, 4, 5.25, 15, ["#f9e0e7", "#efb4c7", "#e99cb6", "#b82358"])
+
+const cyan = ["#def2f0", "#ade0e0", "#8ccecf", "#107e89"]
+const gallery = slab([
+  "###.#############",
+  "#################",
+  "#################",
+  "######....#######",
+  "######....#######",
+  "######....#######",
+  "#################",
+  "#################",
+  "#####.###.##.####",
+], 16, 3.75, 4.75, 14, cyan)
+
+const roof = slab([
+  "######..#########",
+  "######..#########",
+  "#################",
+  "#################",
+  "#################",
+  "#################",
+  "#################",
+  "########.########",
+], 16, 3.75, 4.75, 14, ["#e7f1dd", "#c9ddbe", "#accaab", "#41674b"])
+
+const ochre = ["#fff3d6", "#f7d595", "#eab65d", "#ad6712"]
+const cap = slab([".##.", "####", "####", ".##."], 20, 5.5, 6, 15, ochre)
+const crown = slab(["#"], 24, 6, 7, 19, ochre)
+const riser = slab(["#"], 16, 3.75, 4.75, 18, cyan)
+
 function Column({ x, y, height }: { x: number; y: number; height: number }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d={`M-7 0 0-1.6 7 0 0 2Z M-7 0v${height}l7 2 7-1.6V0 M0 2v${height}`} />
-      <path d={`M-5 1v${height}m2 0V2m8-1v${height}`} strokeWidth=".65" opacity=".8" />
+    <g transform={`translate(${x} ${y})`} stroke="#534f49">
+      <path d={`M-9 0 0 3v-${height}l-9-3Z`} fill="#eeeae3" />
+      <path d={`M0 3 9 0v-${height}l-9 3Z`} fill="#cfcac4" />
     </g>
   )
 }
 
 function Blueprint() {
-  const dots = useId()
-  const hatch = useId()
-  const roof = "M5 58 95 37.75 118 44.25 194 27.15 171 20.65 245 4 369 39 300 54.5 289 51.5 233 64 244 67 129 93Z"
-  const floor = "M5 58 245 4 369 39 129 93Z"
-  const stairwell = "M115 60 186 44 243 60 172 76Z"
   return (
-    <svg aria-hidden="true" viewBox="0 0 374 269" fill="none" stroke="white" strokeWidth="1.5" strokeLinejoin="round">
-      <defs>
-        <pattern id={dots} width="6" height="5" patternUnits="userSpaceOnUse" patternTransform="skewY(-12.7)">
-          <path d="M1 1h.1M4 3.5h.1" strokeLinecap="round" strokeWidth=".88" opacity=".72" />
-        </pattern>
-        <pattern id={hatch} width="4" height="4" patternUnits="userSpaceOnUse">
-          <path d="M0 4 4 0" strokeWidth=".65" opacity=".85" />
-        </pattern>
-      </defs>
-
-      <g strokeDasharray="4 4" strokeWidth="1.2" opacity=".9">
-        <path d="M14 69v133M359 50v136M129 101v62m0 11v57M192 87v60m0 13v54M241 18v55m0 16v57" />
-        <path d="M90 93v54m0 16v55M318 60v59m0 11v61" />
+    <svg aria-hidden="true" viewBox="0 0 436 355" fill="none" strokeWidth="1.05" strokeLinejoin="round">
+      <g style={{ transform: "translateY(var(--plate-spread, 0px))" }}>
+        <Column x={22} y={320} height={35} />
+        <Column x={157} y={346} height={28} />
+        <Column x={330} y={305} height={34} />
+        <Column x={416} y={286} height={38} />
+        <g transform="translate(5 270)">{base}</g>
+        <Column x={149} y={299} height={72} />
+        <Column x={331} y={252} height={66} />
       </g>
-
-      {[2, 1, 0].map((level) => (
-        <g key={level} transform={`translate(0 ${level * 72})`}>
-          <g style={{ transform: `translateY(calc(${level - 1} * var(--plate-spread, 0px)))` }}>
-            {level === 2 && (
-              <>
-                <Column x={18} y={70} height={27} />
-                <Column x={129} y={101} height={20} />
-                <Column x={286} y={66} height={25} />
-                <Column x={357} y={50} height={28} />
-              </>
-            )}
-            <path
-              d={level === 0 ? roof : floor + stairwell}
-              fill={`url(#${dots})`}
-              fillRule="evenodd"
-            />
-            <path d="M5 58v8l124 35v-8m0 8 240-54v-8" />
-            <path d="M5 58 129 93 369 39v8l-240 54L5 66Z" stroke="none" fill={`url(#${hatch})`} />
-            <path strokeWidth=".8" d="M7 60 129 95 367 41M23 58 129 88 352 38M129 93v8" />
-            {level === 0 ? (
-              <path d="M233 64v5M289 52v5M300 55v8M194 27l-16-4M95 38v8l14-4" />
-            ) : (
-              <>
-                <path d="M130 64 186 52 227 64M186 44v8" />
-                <path d="M74 43 132 59m91-51 110 31-44 11-109-31M61 67l116-26" strokeWidth=".8" />
-              </>
-            )}
-            <g strokeWidth="1.1">
-              <path d="M12 58l8 2 9-2-8-2ZM234 10l8 2 9-2-8-2ZM119 87l8 2 9-2-8-2ZM343 40l8 2 9-2-8-2Z" />
-            </g>
-            {level === 1 && (
-              <>
-                <Column x={102} y={21} height={58} />
-                <Column x={272} y={-3} height={54} />
-              </>
-            )}
-            {level === 2 && (
-              <>
-                <Column x={129} y={29} height={57} />
-                <Column x={286} y={-6} height={50} />
-              </>
-            )}
-          </g>
-        </g>
-      ))}
+      <path d="M22 180V269M90 199V272M228 196V270M420 162V236" stroke="#4f4945" strokeDasharray="5 4" />
+      <g transform="translate(10 177)">
+        {gallery}
+        <g transform="translate(48 -12.25)">{riser}</g>
+        <g transform="translate(336 -45.75)">{riser}</g>
+      </g>
+      <Column x={122} y={201} height={70} />
+      <Column x={314} y={169} height={74} />
+      <path d="M22 98V180M152 135V211M216 122V160M283 107V176M368 88V150M412 81V146" stroke="#544e46" strokeDasharray="5 4" />
+      <g style={{ transform: "translateY(calc(-1 * var(--plate-spread, 0px)))" }}>
+        <g transform="translate(20 93)">{roof}</g>
+        <g transform="translate(166 45)">{cap}</g>
+        <g transform="translate(224 33)">{crown}</g>
+        <g transform="translate(224 14)">{crown}</g>
+      </g>
     </svg>
   )
 }
@@ -168,7 +206,7 @@ export function BrandMark({ variant }: DrawingProps) {
 export function TruemateMark({ variant }: DrawingProps) {
   if (variant === "a") {
     return (
-      <svg aria-hidden="true" viewBox="0 0 42 44" fill="none" stroke="#1026ed" strokeWidth="1.2" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 42 44" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round">
         <path d="M1 27 21 17V6L31 1 41 6V28L11 43 1 38Z M1 27 11 32 31 22V11L41 6M11 32V43M11 22 21 27V38M21 17 31 22M21 6 31 11" />
       </svg>
     )
