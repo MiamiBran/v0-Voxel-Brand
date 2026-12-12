@@ -41,11 +41,14 @@ function shape(panel, reduced = false) {
   return target
 }
 
-test("the resting sheet arches above the plate and folds below the signature", () => {
+test("the resting sheet bends by about one to two cells near the plate and fold", () => {
   const contour = shape(plate)
-  assert.ok(contour[1] < paper[1] - 50)
-  assert.ok(contour[2] > paper[2] + 30)
-  assert.ok(contour[5] < paper[5] - 50)
+  const arch = paper[1] - contour[1]
+  const edge = contour[2] - paper[2]
+  const fold = paper[5] - contour[5]
+  assert.ok(arch > 1.5 * pitch && arch < 2.25 * pitch)
+  assert.ok(edge > pitch && edge < 1.5 * pitch)
+  assert.ok(fold > 1.5 * pitch && fold < 2.25 * pitch)
   assert.ok(Math.abs(contour[6] - paper[6]) < .1)
   assert.ok(Math.abs(contour[7] - paper[7]) < .1)
 })
