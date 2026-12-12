@@ -1,4 +1,4 @@
-const fieldSequence = [
+export const fieldSequence = [
   "HOOD INSTALL",
   "DUCTWORK",
   "WRAP INSPECTION",

@@ -26,7 +26,7 @@ function currentDirection(): Variant {
   return keys.includes(key) ? key : "a"
 }
 
-function Signature({ variant }: { variant: Variant }) {
+export function Signature({ variant }: { variant: Variant }) {
   return (
     <section className="vb-signature">
       <h1>
@@ -49,25 +49,48 @@ function Signature({ variant }: { variant: Variant }) {
   )
 }
 
-function Plates({ variant }: { variant: Variant }) {
+type OpenCase = (event: React.MouseEvent<HTMLAnchorElement>) => void
+
+function Plate({ main, children, onOpen }: { main?: boolean; children: React.ReactNode; onOpen?: OpenCase }) {
+  const name = main ? field.title : build.title
+  const className = "vb-panel " + (main ? "vb-main" : "vb-secondary")
+  const label = main ? `Move ${name}, field method, draft v1` : `Move ${name}, local build`
+  const grip = <span className="vb-grip" />
+  if (!onOpen) return (
+    <button className={className} aria-label={label} aria-describedby="vb-instructions">
+      <span className="vb-handle" aria-hidden="true">{grip}</span>
+      {children}
+    </button>
+  )
+  return (
+    <div className={className}>
+      {children}
+      <a href={main ? "#win-the-handoff" : "#truemate"} className="plate-link" aria-haspopup="dialog"
+        onClick={onOpen} aria-label={`Open ${name}`}>
+        {main && <span className="jr-open">Open case <ArrowUpRight aria-hidden="true" /></span>}
+      </a>
+      <button type="button" className="vb-handle" aria-label={label} aria-describedby="vb-instructions">{grip}</button>
+    </div>
+  )
+}
+
+export function Plates({ variant, onOpen }: { variant: Variant; onOpen?: OpenCase }) {
   return (
     <>
-      <button className="vb-panel vb-main" aria-label={`Move ${field.title}, field method, draft v1`} aria-describedby="vb-instructions">
-        <span className="vb-handle" aria-hidden="true"><span className="vb-grip" /></span>
+      <Plate main onOpen={onOpen}>
         <span className="vb-type">01  Field method</span>
         <strong>{field.title}</strong>
         <span className="vb-status">DRAFT v1</span>
         <FloorPlates variant={variant} />
         {variant === "a" && <span className="vb-grab-area" aria-hidden="true" />}
-      </button>
-      <button className="vb-panel vb-secondary" aria-label={`Move ${build.title}, local build`} aria-describedby="vb-instructions">
-        <span className="vb-handle" aria-hidden="true"><span className="vb-grip" /></span>
+      </Plate>
+      <Plate onOpen={onOpen}>
         <TruemateMark variant={variant} />
         <strong>{build.title}</strong>
         <span className="vb-status">Local build</span>
         {variant === "a" && <ArrowRight className="vb-arrow" strokeWidth={2.5} aria-hidden="true" />}
         {variant === "a" && <span className="vb-grab-area" aria-hidden="true" />}
-      </button>
+      </Plate>
     </>
   )
 }

@@ -5,7 +5,7 @@ import { landingAxis, slidePlan, type Slide } from "./plan-motion"
 import { createVoxelField } from "./voxel-field"
 
 interface Plate extends Panel {
-  el: HTMLButtonElement
+  el: HTMLElement
   homeX: number
   homeY: number
   rest: number
@@ -35,7 +35,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   const surface = { a: createPlanGrid, b: createVoxelField, c: createCadGrid }[variant](canvas)
   const events = new AbortController()
   const options = { signal: events.signal }
-  const panels: Plate[] = Array.from(root.querySelectorAll<HTMLButtonElement>(".vb-panel"), (el, i) => {
+  const panels: Plate[] = Array.from(root.querySelectorAll<HTMLElement>(".vb-panel"), (el, i) => {
     const rest = variant === "a" ? (i === 0 ? -.092 : -.028) : 0
     return { el, rest, angle: rest, width: 0, height: 0, vx: 0, vy: 0, lift: 0,
       x: 0, y: 0, targetX: 0, targetY: 0, homeX: 0, homeY: 0 }
@@ -53,9 +53,11 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   let bottom = 0
   let raf = 0
   let last = 0
+  let visible = true
+  let offsetY = 0
 
   function request() {
-    if (!raf) raf = requestAnimationFrame(tick)
+    if (visible && !raf) raf = requestAnimationFrame(tick)
   }
 
   function select(panel: Plate) {
@@ -83,7 +85,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     frame.landing = undefined
     frame.width = root.clientWidth
     frame.height = root.clientHeight
-    frame.dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (frame.width * frame.height)))
+    frame.dpr = Math.min(devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2, Math.sqrt(5e6 / (frame.width * frame.height)))
     top = header.offsetHeight
     bottom = frame.height - footer.offsetHeight
     frame.bottom = bottom
@@ -181,7 +183,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   function updatePointer(e: PointerEvent) {
     if (!e.isPrimary) return
     cursor.x = e.clientX
-    cursor.y = e.clientY
+    cursor.y = e.clientY - offsetY
     hovered = cursor.y > top && cursor.y < bottom
     if (drag?.id === e.pointerId) {
       const x = drag.originX + cursor.x - drag.pressX
@@ -204,7 +206,7 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     if (drag) {
       const { panel, id } = drag
       if (drag.snap) {
-        const end = e?.type === "pointerup" ? landing(drag, e.clientX, e.clientY)
+        const end = e?.type === "pointerup" ? landing(drag, e.clientX, e.clientY - offsetY)
           : { x: drag.originX, y: drag.originY }
         move(panel, end.x, end.y)
       }
@@ -237,16 +239,17 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
         request()
       }, options)
     }
-    p.el.addEventListener("pointerdown", e => {
+    const handle = p.el.querySelector<HTMLElement>("button.vb-handle") ?? p.el
+    handle.addEventListener("pointerdown", e => {
       if (!e.isPrimary || e.button !== 0 || drag) return
       const snap = variant === "a" && e.pointerType === "mouse"
       if (!snap) {
         e.preventDefault()
-        p.el.focus({ preventScroll: true })
+        handle.focus({ preventScroll: true })
       }
       p.el.setPointerCapture(e.pointerId)
       drag = {
-        panel: p, id: e.pointerId, snap, pressX: e.clientX, pressY: e.clientY,
+        panel: p, id: e.pointerId, snap, pressX: e.clientX, pressY: e.clientY - offsetY,
         originX: snap ? p.targetX : p.x, originY: snap ? p.targetY : p.y,
       }
       over = undefined
@@ -257,8 +260,8 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
     p.el.addEventListener("lostpointercapture", e => {
       if (e.pointerId === drag?.id) release(e)
     }, options)
-    p.el.addEventListener("focus", () => select(p), options)
-    p.el.addEventListener("keydown", e => {
+    p.el.addEventListener("focusin", () => select(p), options)
+    handle.addEventListener("keydown", e => {
       if (drag || e.metaKey || e.ctrlKey || e.altKey) return
       const step = e.shiftKey ? 40 : 8
       switch (e.key) {
@@ -290,11 +293,31 @@ export function mountBoard(root: HTMLElement, variant: Variant) {
   media.addEventListener("change", request, options)
   const observer = new ResizeObserver(measure)
   observer.observe(root)
+  // The journey embeds the board in document flow. Keep pointer coordinates
+  // local, and put the sheet to sleep when the reader reaches the next scene.
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    if (visible) request()
+    else {
+      hovered = false
+      over = undefined
+      cancelAnimationFrame(raf)
+      last = raf = 0
+    }
+  })
+  visibility.observe(root)
+  function align() {
+    offsetY = root.getBoundingClientRect().top
+    if (visible) request()
+  }
+  align()
+  window.addEventListener("scroll", align, { ...options, passive: true })
   select(front)
   measure()
   return () => {
     events.abort()
     observer.disconnect()
+    visibility.disconnect()
     release()
     cancelAnimationFrame(raf)
     surface.dispose?.()
