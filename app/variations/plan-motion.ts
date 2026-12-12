@@ -4,7 +4,7 @@ import type { Panel } from "./field"
 // regardless of device pixel ratio or the number of cells visible.
 export const pitch = 20
 export const origin = -1
-export const warpStrength = .3
+export const warpStrength = .15
 
 function gaussian(n: number) {
   return Math.exp(-n * n)
